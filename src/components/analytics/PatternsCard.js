@@ -1,134 +1,79 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { analytics } from '../../config/texts';
-import { findPatterns, MIN_DAYS_FOR_EFFECTS } from '../../insights/insights';
+import { MIN_DAYS_FOR_EFFECTS } from '../../insights/insights';
 import { hapticFeedback, parseLocalDate } from '../../utils/helpers';
-import { Card } from './Card';
-import { EffectChips } from './EffectChips';
-import { PatternDetail } from './PatternDetail';
+import { Section } from './Section';
+import { SegmentedControl } from './SegmentedControl';
+import { TopicRow } from './TopicRow';
 
 const texts = analytics.patterns;
 const COLLAPSED_COUNT = 4;
+const TABS = [
+  { key: 'good', label: texts.helps },
+  { key: 'hard', label: texts.drains },
+];
 
 const formatDate = (date) => parseLocalDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-/** Says which of the shown effects are not certain yet. */
-const describeEvidence = (topic) => {
-  if (topic.evidence === 'early') return ` · ${texts.early}`;
+/** "+1.2 energy, −0.6 stress" */
+const describeEffects = (effects) => effects.map(({ outcome, effect }) => texts.effect(outcome, effect)).join(', ');
+
+const getDetail = ({ effects }) =>
+  [
+    effects.sameDay.length > 0 && describeEffects(effects.sameDay),
+    effects.nextDay.length > 0 && texts.nextDayEffect(describeEffects(effects.nextDay)),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+/** How often a topic came up, and which of the shown effects are not certain yet. */
+const getNote = (topic) => {
+  const count = texts.dayCount(topic.dayCount);
+  if (topic.evidence === 'early') return `${count} · ${texts.early}`;
   const early = ['energy', 'stress'].find((outcome) => topic[`${outcome}Evidence`] === 'early');
-  return early ? ` · ${texts.earlyFor(early)}` : '';
+  return early ? `${count} · ${texts.earlyFor(early)}` : count;
 };
 
-const Section = ({ title, icon, topics, onSelect, theme }) => {
-  const [expanded, setExpanded] = useState(false);
+const LinkRow = ({ label, onPress, theme }) => (
+  <TouchableOpacity
+    style={[styles.linkRow, { borderTopColor: theme.colors.separator }]}
+    onPress={onPress}
+    accessibilityRole="button"
+  >
+    <Text style={[theme.typography.body, { color: theme.colors.accent }]}>{label}</Text>
+  </TouchableOpacity>
+);
+
+/** Topics without a clear effect, folded away because there is nothing to do about them. */
+const Unclear = ({ topics, onSelect, theme }) => {
+  const [open, setOpen] = useState(false);
   if (topics.length === 0) return null;
-  const visible = expanded ? topics : topics.slice(0, COLLAPSED_COUNT);
-
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <Ionicons name={icon} size={18} color={theme.colors.text} />
-        <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{title}</Text>
-      </View>
-      {visible.map((topic, i) => (
-        <TouchableOpacity
-          key={topic.id}
-          style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.separator }]}
-          onPress={() => onSelect(topic)}
-          accessibilityRole="button"
-        >
-          <Text style={styles.emoji}>{topic.emoji}</Text>
-          <View style={styles.rowContent}>
-            <Text style={[theme.typography.callout, styles.label, { color: theme.colors.text }]}>{topic.label}</Text>
-            <EffectChips topic={topic} theme={theme} />
-            <Text style={[theme.typography.caption1, { color: theme.colors.systemGray }]}>
-              {texts.dayCount(topic.dayCount)}
-              {describeEvidence(topic)}
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={theme.colors.systemGray2} />
-        </TouchableOpacity>
-      ))}
-      {topics.length > COLLAPSED_COUNT && (
-        <TouchableOpacity style={styles.more} onPress={() => setExpanded(!expanded)} accessibilityRole="button">
-          <Text style={[theme.typography.subhead, { color: theme.colors.accent }]}>
-            {expanded ? texts.showLess : texts.showAll(topics.length)}
-          </Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
-};
-
-export const PatternsCard = ({ days, theme }) => {
-  const [selected, setSelected] = useState(null);
-  const patterns = useMemo(() => findPatterns(days), [days]);
-  const { helps, drains, nextDay, unclear, daysWithNotes, daysNeeded } = patterns;
-
-  if (daysNeeded > 0) {
-    return (
-      <Card title={texts.title} theme={theme}>
-        <View style={[styles.progressTrack, { backgroundColor: theme.colors.tertiaryFill }]}>
-          <View
-            style={[
-              styles.progress,
-              { backgroundColor: theme.colors.accent, width: `${(daysWithNotes / MIN_DAYS_FOR_EFFECTS) * 100}%` },
-            ]}
-          />
-        </View>
-        <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{texts.learningTitle(daysNeeded)}</Text>
-        <Text style={[theme.typography.subhead, styles.paragraph, { color: theme.colors.text }]}>{texts.learningBody}</Text>
-      </Card>
-    );
-  }
-
-  const select = (topic) => {
-    hapticFeedback();
-    setSelected(topic);
-  };
-  const paragraph = [theme.typography.subhead, styles.paragraph, { color: theme.colors.text }];
-
-  return (
-    <Card
-      title={texts.title}
-      subtitle={texts.basedOn(daysWithNotes, formatDate(patterns.firstDate))}
-      theme={theme}
-    >
-      {helps.length + drains.length === 0 && <Text style={[paragraph, styles.nothingYet]}>{texts.nothingYet}</Text>}
-      <Section title={texts.helps} icon="sunny-outline" topics={helps} onSelect={select} theme={theme} />
-      <Section title={texts.drains} icon="rainy-outline" topics={drains} onSelect={select} theme={theme} />
-
-      {nextDay.length > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Ionicons name="arrow-redo-outline" size={18} color={theme.colors.text} />
-            <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{texts.nextDay}</Text>
-          </View>
-          {nextDay.slice(0, 3).map((item) => (
-            <View key={`${item.id}-${item.outcome}`} style={styles.row}>
-              <Text style={styles.emoji}>{item.emoji}</Text>
-              <Text style={[theme.typography.subhead, styles.rowContent, { color: theme.colors.text }]}>
-                {texts.nextDaySentence(item.label, analytics[item.outcome].toLowerCase(), item.effect)}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {unclear.length > 0 && (
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Ionicons name="remove-outline" size={18} color={theme.colors.text} />
-            <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{texts.unclear}</Text>
-          </View>
-          <Text style={paragraph}>{texts.unclearHint}</Text>
-          <View style={styles.unclear}>
-            {unclear.slice(0, 8).map((topic) => (
+    <View style={[styles.unclear, { borderTopColor: theme.colors.separator }]}>
+      <TouchableOpacity
+        style={styles.unclearHeader}
+        onPress={() => {
+          hapticFeedback();
+          setOpen(!open);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
+        <Text style={[theme.typography.body, styles.unclearTitle, { color: theme.colors.text }]}>{texts.unclear}</Text>
+        <Text style={[theme.typography.body, { color: theme.colors.systemGray }]}>{topics.length}</Text>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.systemGray3} />
+      </TouchableOpacity>
+      {open && (
+        <View style={styles.unclearContent}>
+          <Text style={[theme.typography.footnote, { color: theme.colors.systemGray }]}>{texts.unclearHint}</Text>
+          <View style={styles.chips}>
+            {topics.map((topic) => (
               <TouchableOpacity
                 key={topic.id}
-                style={[styles.unclearTopic, { backgroundColor: theme.colors.quaternaryFill }]}
-                onPress={() => select(topic)}
+                style={[styles.chip, { backgroundColor: theme.colors.quaternaryFill }]}
+                onPress={() => onSelect(topic)}
                 accessibilityRole="button"
               >
                 <Text style={[theme.typography.footnote, { color: theme.colors.text }]}>
@@ -139,26 +84,92 @@ export const PatternsCard = ({ days, theme }) => {
           </View>
         </View>
       )}
+    </View>
+  );
+};
 
-      <Text style={[theme.typography.caption1, styles.disclaimer, { color: theme.colors.systemGray }]}>{texts.disclaimer}</Text>
-      <PatternDetail topic={selected} days={days} onClose={() => setSelected(null)} theme={theme} />
-    </Card>
+export const PatternsCard = ({ patterns, overview, onSelect, theme }) => {
+  const [tab, setTab] = useState('good');
+  const [expanded, setExpanded] = useState(false);
+  const { daysWithNotes, daysNeeded, firstDate, unclear } = patterns;
+
+  if (daysNeeded > 0) {
+    return (
+      <Section title={texts.title} theme={theme}>
+        <View style={[styles.progressTrack, { backgroundColor: theme.colors.tertiaryFill }]}>
+          <View
+            style={[
+              styles.progress,
+              { backgroundColor: theme.colors.accent, width: `${(daysWithNotes / MIN_DAYS_FOR_EFFECTS) * 100}%` },
+            ]}
+          />
+        </View>
+        <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{texts.learningTitle(daysNeeded)}</Text>
+        <Text style={[theme.typography.subhead, styles.learningBody, { color: theme.colors.systemGray }]}>{texts.learningBody}</Text>
+      </Section>
+    );
+  }
+
+  const topics = overview[tab];
+  const visible = expanded ? topics : topics.slice(0, COLLAPSED_COUNT);
+
+  return (
+    <Section
+      title={texts.title}
+      footer={`${texts.basedOn(daysWithNotes, formatDate(firstDate))} ${texts.disclaimer}`}
+      flush
+      theme={theme}
+    >
+      <SegmentedControl
+        options={TABS}
+        selected={tab}
+        onSelect={(key) => {
+          setTab(key);
+          setExpanded(false);
+        }}
+        theme={theme}
+        style={styles.tabs}
+      />
+      {topics.length === 0 && (
+        <Text style={[theme.typography.subhead, styles.empty, { color: theme.colors.systemGray }]}>
+          {tab === 'good' ? texts.noHelps : texts.noDrains}
+        </Text>
+      )}
+      {visible.map((topic, i) => (
+        <TopicRow
+          key={topic.id}
+          emoji={topic.emoji}
+          title={topic.label}
+          detail={getDetail(topic)}
+          note={getNote(topic)}
+          isFirst={i === 0}
+          onPress={() => onSelect(topic)}
+          theme={theme}
+        />
+      ))}
+      {topics.length > COLLAPSED_COUNT && (
+        <LinkRow
+          label={expanded ? texts.showLess : texts.showAll(topics.length)}
+          onPress={() => setExpanded(!expanded)}
+          theme={theme}
+        />
+      )}
+      <Unclear topics={unclear} onSelect={onSelect} theme={theme} />
+    </Section>
   );
 };
 
 const styles = StyleSheet.create({
-  section: { marginTop: 24 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  rowContent: { flex: 1, gap: 6 },
-  emoji: { fontSize: 26, width: 34, textAlign: 'center' },
-  label: { fontWeight: '600' },
-  more: { minHeight: 44, justifyContent: 'center' },
-  paragraph: { marginTop: 4 },
-  nothingYet: { marginTop: 16 },
-  unclear: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  unclearTopic: { borderRadius: 16, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center' },
-  disclaimer: { marginTop: 24 },
-  progressTrack: { height: 8, borderRadius: 4, marginTop: 16, marginBottom: 12, overflow: 'hidden' },
+  tabs: { marginHorizontal: 16, marginTop: 16, marginBottom: 4 },
+  empty: { padding: 16 },
+  linkRow: { minHeight: 48, justifyContent: 'center', marginLeft: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  unclear: { marginLeft: 16, borderTopWidth: StyleSheet.hairlineWidth },
+  unclearHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingRight: 16 },
+  unclearTitle: { flex: 1 },
+  unclearContent: { paddingRight: 16, paddingBottom: 16, gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderRadius: 16, paddingHorizontal: 12, minHeight: 32, justifyContent: 'center' },
+  learningBody: { marginTop: 4 },
+  progressTrack: { height: 8, borderRadius: 4, marginBottom: 12, overflow: 'hidden' },
   progress: { height: 8, borderRadius: 4 },
 });

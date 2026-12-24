@@ -14,6 +14,10 @@ PATH="$(brew --prefix node@24)/bin:$PATH"
 export PATH
 npm ci
 
+# Xcode Cloud does not wait for the GitHub checks, so stop here if they would fail
+npm run lint
+npm run test:ci
+
 # --clean also removes this folder, so bring it back from git
 npx expo prebuild --platform ios --clean --no-install
 git checkout -- ios/ci_scripts

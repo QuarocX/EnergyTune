@@ -37,6 +37,7 @@ const lightColors = {
   secondaryBackground: '#F2F2F7',
   tertiaryBackground: '#FFFFFF',
   secondaryGroupedBackground: '#FFFFFF',
+  segment: '#FFFFFF', // selected part of a segmented control
   
   // Fill colors
   primaryFill: '#78788033',
@@ -86,6 +87,7 @@ const darkColors = {
   secondaryBackground: '#000000',
   tertiaryBackground: '#2C2C2E',
   secondaryGroupedBackground: '#1C1C1E',
+  segment: '#636366',
   
   // Fill colors - dark mode
   primaryFill: '#78788066',
