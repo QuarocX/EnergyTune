@@ -123,7 +123,7 @@ const estimateFor = (outcome, days, topics) => {
 
 /**
  * What goes together with better and harder days.
- * @returns {{ daysWithNotes, daysNeeded, firstDate, lastDate, helps, drains, unclear, nextDay }}
+ * @returns {{ daysWithNotes, daysNeeded, firstDate, helps, drains, unclear, nextDay }}
  */
 export const findPatterns = (entries) => {
   const allDays = toDays(entries);
@@ -136,7 +136,6 @@ export const findPatterns = (entries) => {
     daysWithNotes: days.length,
     daysNeeded: Math.max(0, MIN_DAYS_FOR_EFFECTS - days.length),
     firstDate: days[0]?.date ?? null,
-    lastDate: days[days.length - 1]?.date ?? null,
   };
 
   const topics = mergeInseparable(
@@ -184,7 +183,9 @@ export const findPatterns = (entries) => {
     ...summary,
     helps: found.filter((topic) => topic.benefit > 0),
     drains: found.filter((topic) => topic.benefit <= 0),
-    unclear: results.filter((topic) => topic.evidence === 'none' && topic.dayCount >= 2),
+    unclear: results.filter(
+      (topic) => topic.evidence === 'none' && topic.dayCount >= 2 && !nextDay.some(({ id }) => id === topic.id)
+    ),
     nextDay,
   };
 };

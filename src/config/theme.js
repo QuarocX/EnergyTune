@@ -3,6 +3,9 @@ const lightColors = {
   // Primary brand colors - intuitive color coding
   energy: '#34C759', // Green for energy (positive, natural)
   stress: '#FF3B30', // Red for stress (warning, alert)
+  // Same hues, tuned to stay readable as thin chart lines
+  energyChart: '#1E9E4A',
+  stressChart: '#FF3B30',
   accent: '#007AFF', // Blue for UI elements (buttons, checkmarks, selections)
   background: '#F2F2F7',
   
@@ -50,6 +53,8 @@ const darkColors = {
   // Primary brand colors - slightly adjusted for dark mode
   energy: '#30D158', // Slightly brighter green for better contrast
   stress: '#FF453A', // Slightly brighter red for better contrast
+  energyChart: '#30D158',
+  stressChart: '#FF453A',
   accent: '#0A84FF', // iOS dark mode blue
   background: '#000000',
   

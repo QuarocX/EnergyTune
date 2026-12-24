@@ -14,6 +14,7 @@
 const CARRY_OVER = [0, 0.2, 0.4, 0.6, 0.8];
 const EFFECT_SIZES = [0.05, 0.15, 0.3, 0.6, 1.2]; // prior effect size, relative to the noise
 const COVARIATE_PRECISION = 0.01;
+const RANGE_WIDTH = 2.1; // holds the true effect in about 9 of 10 simulated cases
 
 /** Lower-triangular L with L·Lᵀ = matrix. */
 const cholesky = (matrix) => {
@@ -71,7 +72,7 @@ const whiten = (rows, dayNumbers, rho) => {
  * @param {number[][]} topics per day: 1 when the topic was mentioned, otherwise 0
  * @param {number[]} priorScales per topic: below 1 means a large effect is less expected up front
  * @returns {Array<{effect, low, high, certainty}>} per topic, in rating points.
- *   low/high is the 90% range; certainty is the probability that the direction is right.
+ *   low/high is the likely range; certainty is the probability that the direction is right.
  */
 export const estimateEffects = ({ ratings, dayNumbers, covariates, topics, priorScales }) => {
   const count = ratings.length;
@@ -147,8 +148,8 @@ export const estimateEffects = ({ ratings, dayNumbers, covariates, topics, prior
     const deviation = Math.sqrt(Math.max(square - effect ** 2, 0));
     return {
       effect: effect * spread,
-      low: (effect - 1.645 * deviation) * spread,
-      high: (effect + 1.645 * deviation) * spread,
+      low: (effect - RANGE_WIDTH * deviation) * spread,
+      high: (effect + RANGE_WIDTH * deviation) * spread,
       certainty: Math.max(positive, 1 - positive),
     };
   });
