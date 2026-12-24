@@ -138,6 +138,9 @@ fi
   || die "expo prebuild failed." \
          "Ensure app.json is valid and npm install completed (expo must live in node_modules)."
 
+# prebuild --clean also removes the Xcode Cloud script, which is in git
+git -C "$SCRIPT_DIR" checkout -- ios/ci_scripts
+
 echo "  $(green '✓') ios/ generated with bundle ID ${BUNDLE_ID}"
 
 # ── Step 3: Preflight checks ─────────────────────────────────────────────────
