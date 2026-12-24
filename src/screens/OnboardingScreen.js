@@ -32,18 +32,6 @@ export const OnboardingScreen = ({ onComplete, isTest = false }) => {
     }
   };
 
-  const handleSkip = async () => {
-    try {
-      // Mark onboarding as completed even if skipped
-      await StorageService.setOnboardingCompleted(true);
-      onComplete();
-    } catch (error) {
-      console.error('Error skipping onboarding:', error);
-      // Still complete even if storage fails
-      onComplete();
-    }
-  };
-
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.secondaryBackground }]}>
       {currentScreen === 0 && (

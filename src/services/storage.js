@@ -422,7 +422,7 @@ class StorageService {
       } else {
         throw new Error('Invalid JSON structure');
       }
-    } catch (error) {
+    } catch {
       throw new Error('Invalid JSON file format');
     }
   }
@@ -503,7 +503,7 @@ class StorageService {
           stressSources: values[8]?.trim() || '',
           notes: values[9]?.trim() || '',
         }));
-    } catch (error) {
+    } catch {
       throw new Error('Invalid CSV file format');
     }
   }

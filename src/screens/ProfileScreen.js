@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -19,7 +19,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useTheme } from '../contexts/ThemeContext';
 import { getTheme } from '../config/theme';
 import { profile, common } from '../config/texts';
-import { formatDisplayDate, formatDisplayDateWithYear, hapticFeedback } from '../utils/helpers';
+import { formatDisplayDateWithYear, hapticFeedback } from '../utils/helpers';
 import { Button } from '../components/ui/Button';
 import { AppearanceSelector } from '../components/ui/AppearanceSelector';
 import { PeriodTimeSetting } from '../components/ui/PeriodTimeSetting';

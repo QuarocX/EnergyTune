@@ -12,6 +12,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -22,11 +23,16 @@ jobs:
 
       - run: npm ci
 
+      # Includes the privacy rules: no network calls and no logging of entries
       - name: Lint
         run: npm run lint
 
+      # Includes the accuracy tests of the analysis and minimum coverage
       - name: Test
-        run: npm test -- --ci
+        run: npm run test:ci
+
+      - name: Check shipped packages for critical vulnerabilities
+        run: npm audit --omit=dev --audit-level=critical
 
       # Only a warning: Expo publishes patches often, and that must not block a release
       - name: Check package versions against the Expo SDK
@@ -35,3 +41,6 @@ jobs:
 
       - name: Bundle for iOS and Android
         run: npx expo export --platform ios --platform android
+
+      - name: Generate the native projects
+        run: npx expo prebuild --no-install

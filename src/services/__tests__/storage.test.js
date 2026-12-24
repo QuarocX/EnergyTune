@@ -35,6 +35,48 @@ describe('saving entries', () => {
   });
 });
 
+describe('quick entries from notifications', () => {
+  it('saves the rating without touching the rest of the day', async () => {
+    await StorageService.saveEntry(DAY, fullEntry);
+    await StorageService.saveQuickEntry(DAY, 'evening', 'stress', 9);
+    const entry = await StorageService.getEntry(DAY);
+    expect(entry.stressLevels).toEqual({ morning: 3, afternoon: 4, evening: 9 });
+    expect(entry).toMatchObject({ energyLevels: fullEntry.energyLevels, energySources: fullEntry.energySources });
+    expect(Object.keys(await StorageService.getQuickEntries(DAY))).toEqual(['evening']);
+  });
+
+  it('forgets the quick mark once the period is reviewed', async () => {
+    await StorageService.saveQuickEntry(DAY, 'morning', 'energy', 6);
+    await StorageService.clearQuickEntryFlag(DAY, 'morning');
+    expect(await StorageService.getQuickEntries(DAY)).toBeNull();
+    expect((await StorageService.getEntry(DAY)).energyLevels.morning).toBe(6);
+  });
+});
+
+describe('settings', () => {
+  it('fills in defaults for settings saved by older versions', async () => {
+    await StorageService.saveNotificationSettings({ enabled: true, periods: { morning: { enabled: false, time: '09:00' } } });
+    const settings = await StorageService.getNotificationSettings();
+    expect(settings.periods.morning.time).toBe('09:00');
+    expect(settings.periods.evening.enabled).toBe(true);
+  });
+
+  it('survive clearing all entries', async () => {
+    await StorageService.setOnboardingCompleted(true);
+    await StorageService.saveWeeklySummarySettings({ enabled: true });
+    await StorageService.clearAllData();
+    expect(await StorageService.getOnboardingCompleted()).toBe(true);
+    expect((await StorageService.getWeeklySummarySettings()).enabled).toBe(true);
+  });
+});
+
+it('counts entries and finds the first and last day', async () => {
+  expect(await StorageService.getDataStats()).toEqual({ totalEntries: 0, firstEntry: null, lastEntry: null });
+  await StorageService.saveEntry('2026-02-01', fullEntry);
+  await StorageService.saveEntry(DAY, fullEntry);
+  expect(await StorageService.getDataStats()).toEqual({ totalEntries: 2, firstEntry: DAY, lastEntry: '2026-02-01' });
+});
+
 describe.each(['json', 'csv'])('%s export and import', (format) => {
   it.each([
     ['plain text', 'Good sleep'],

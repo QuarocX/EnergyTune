@@ -15,5 +15,16 @@ module.exports = defineConfig([
       'react-hooks/static-components': 'off',
     },
   },
+  {
+    files: ['App.js', 'src/**/*.js'],
+    rules: {
+      // Entries are private: they must not end up in device logs or on a server
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+      'no-restricted-globals': [
+        'error',
+        ...['fetch', 'XMLHttpRequest', 'WebSocket'].map((name) => ({ name, message: 'EnergyTune never sends data anywhere.' })),
+      ],
+    },
+  },
   { files: ['**/__tests__/**', 'jest.setup.js'], languageOptions: { globals: globals.jest } },
 ]);

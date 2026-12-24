@@ -16,7 +16,6 @@ export const NavigationFooter = ({
   theme
 }) => {
   const canContinue = canContinueFromStep(entry, currentStep, steps);
-  const isSourcesStep = currentStep === steps.length - 1;
   
   // Animation references
   const completeButtonScale = useRef(new Animated.Value(1)).current;

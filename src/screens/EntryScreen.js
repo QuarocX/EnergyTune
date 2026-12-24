@@ -259,7 +259,7 @@ export const EntryScreen = ({ navigation, route }) => {
               if (Platform.OS === 'ios') {
                 await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
               }
-            } catch (error) {
+            } catch {
               // Error already handled in hook
             }
           },

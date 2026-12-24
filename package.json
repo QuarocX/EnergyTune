@@ -15,9 +15,10 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "jest",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings 16",
     "check": "npm run lint && npm test",
-    "demo-data": "node scripts/demoData.js"
+    "demo-data": "node scripts/demoData.js",
+    "test:ci": "jest --ci --coverage"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",
@@ -75,7 +76,20 @@
     ],
     "setupFiles": [
       "./jest.setup.js"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "src/insights/**/*.js",
+      "src/services/storage.js"
+    ],
+    "coverageThreshold": {
+      "./src/insights/": {
+        "lines": 95,
+        "branches": 85
+      },
+      "./src/services/storage.js": {
+        "lines": 70
+      }
+    }
   },
   "engines": {
     "node": ">=22.14"
