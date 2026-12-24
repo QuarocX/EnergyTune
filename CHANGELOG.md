@@ -1,3 +1,13 @@
+## [1.3.0](https://github.com/QuarocX/EnergyTune/compare/v1.2.0...v1.3.0) (2026-12-24)
+
+### ✨ Features
+
+* **analytics:** suggest what to try and split effects into short lists ([82dbda2](https://github.com/QuarocX/EnergyTune/commit/82dbda2e37423c00d5d5879add83718ad6b24e90))
+
+### 🏗️ Build
+
+* **ios:** stop Xcode Cloud builds when lint or tests fail ([70e4071](https://github.com/QuarocX/EnergyTune/commit/70e4071db470fb004abd72bf5d304d784dfb17fa))
+
 ## [1.2.0](https://github.com/QuarocX/EnergyTune/compare/v1.1.0...v1.2.0) (2026-12-24)
 
 ### ✨ Features
