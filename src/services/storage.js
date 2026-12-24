@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getTodayString } from '../utils/helpers';
-import * as Sharing from 'expo-sharing';
+import { formatDate, getTodayString, parseLocalDate } from '../utils/helpers';
 
 const STORAGE_KEY = 'energytune_entries';
 const NOTIFICATION_SETTINGS_KEY = 'energytune_notification_settings';
@@ -24,6 +23,18 @@ const DEFAULT_WEEKLY_SUMMARY_SETTINGS = {
   day: 0, // 0 = Sunday, 1 = Monday, etc.
   time: '18:00',
 };
+
+/** A rating from 1 to 10, or null when the value is missing or out of range. */
+const toLevel = (value) => {
+  const level = typeof value === 'string' ? parseInt(value, 10) : value;
+  return Number.isFinite(level) && level >= 1 && level <= 10 ? level : null;
+};
+
+const toLevels = (levels) => ({
+  morning: toLevel(levels?.morning),
+  afternoon: toLevel(levels?.afternoon),
+  evening: toLevel(levels?.evening),
+});
 
 // Data structure for entries
 const createEntry = (date = getTodayString()) => ({
@@ -411,7 +422,7 @@ class StorageService {
       } else {
         throw new Error('Invalid JSON structure');
       }
-    } catch (error) {
+    } catch {
       throw new Error('Invalid JSON file format');
     }
   }
@@ -446,23 +457,9 @@ class StorageService {
         normalizedEntry.stressSources = '';
       }
 
-      // Normalize energy levels - convert -1 to null (no data)
-      if (entry.energyLevels) {
-        normalizedEntry.energyLevels = {
-          morning: entry.energyLevels.morning === -1 ? null : entry.energyLevels.morning,
-          afternoon: entry.energyLevels.afternoon === -1 ? null : entry.energyLevels.afternoon,
-          evening: entry.energyLevels.evening === -1 ? null : entry.energyLevels.evening,
-        };
-      }
-
-      // Normalize stress levels - convert -1 to null (no data)
-      if (entry.stressLevels) {
-        normalizedEntry.stressLevels = {
-          morning: entry.stressLevels.morning === -1 ? null : entry.stressLevels.morning,
-          afternoon: entry.stressLevels.afternoon === -1 ? null : entry.stressLevels.afternoon,
-          evening: entry.stressLevels.evening === -1 ? null : entry.stressLevels.evening,
-        };
-      }
+      // Levels outside 1-10 (including the legacy -1 marker) mean "no data"
+      normalizedEntry.energyLevels = toLevels(entry.energyLevels);
+      normalizedEntry.stressLevels = toLevels(entry.stressLevels);
 
       // Ensure notes field exists
       if (!normalizedEntry.notes) {
@@ -483,78 +480,68 @@ class StorageService {
 
   parseCSVImport(fileContent) {
     try {
-      const lines = fileContent.trim().split('\n');
-      if (lines.length < 2) {
+      const [headers, ...rows] = this.parseCSVRows(fileContent);
+      if (!headers || rows.length === 0) {
         throw new Error('CSV file must have at least a header and one data row');
       }
 
-      const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
-      const entries = [];
-
-      for (let i = 1; i < lines.length; i++) {
-        const values = this.parseCSVLine(lines[i]);
-        if (values.length < headers.length) continue;
-
-        const entry = {
-          date: values[0]?.trim(),
+      return rows
+        .filter(values => values.length >= headers.length && values[0].trim())
+        .map(values => ({
+          date: values[0].trim(),
           energyLevels: {
-            morning: this.parseNumber(values[1]),
-            afternoon: this.parseNumber(values[2]),
-            evening: this.parseNumber(values[3]),
+            morning: toLevel(values[1]),
+            afternoon: toLevel(values[2]),
+            evening: toLevel(values[3]),
           },
           stressLevels: {
-            morning: this.parseNumber(values[4]),
-            afternoon: this.parseNumber(values[5]),
-            evening: this.parseNumber(values[6]),
+            morning: toLevel(values[4]),
+            afternoon: toLevel(values[5]),
+            evening: toLevel(values[6]),
           },
           energySources: values[7]?.trim() || '',
           stressSources: values[8]?.trim() || '',
           notes: values[9]?.trim() || '',
-        };
-
-        if (entry.date) {
-          entries.push(entry);
-        }
-      }
-
-      return entries;
-    } catch (error) {
+        }));
+    } catch {
       throw new Error('Invalid CSV file format');
     }
   }
 
-  parseCSVLine(line) {
-    const values = [];
-    let current = '';
+  /** Split CSV text into rows of cells. Quoted cells may contain commas, quotes and line breaks. */
+  parseCSVRows(text) {
+    const rows = [];
+    let row = [];
+    let cell = '';
     let inQuotes = false;
-    
-    for (let i = 0; i < line.length; i++) {
-      const char = line[i];
-      const nextChar = line[i + 1];
-      
-      if (char === '"' && !inQuotes) {
-        inQuotes = true;
-      } else if (char === '"' && inQuotes && nextChar === '"') {
-        current += '"';
-        i++; // Skip next quote
-      } else if (char === '"' && inQuotes) {
-        inQuotes = false;
+    const endRow = () => {
+      row.push(cell);
+      if (row.length > 1 || row[0].trim()) rows.push(row);
+      row = [];
+      cell = '';
+    };
+
+    const input = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    for (let i = 0; i < input.length; i++) {
+      const char = input[i];
+      if (char === '"') {
+        if (inQuotes && input[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
       } else if (char === ',' && !inQuotes) {
-        values.push(current);
-        current = '';
+        row.push(cell);
+        cell = '';
+      } else if (char === '\n' && !inQuotes) {
+        endRow();
       } else {
-        current += char;
+        cell += char;
       }
     }
-    
-    values.push(current);
-    return values;
-  }
-
-  parseNumber(value) {
-    if (!value || value.trim() === '') return null;
-    const num = parseInt(value.trim(), 10);
-    return (num >= 1 && num <= 10) ? num : null;
+    if (cell || row.length > 0) endRow();
+    return rows;
   }
 
   validateImportedEntries(entries) {
@@ -564,9 +551,8 @@ class StorageService {
         return false;
       }
 
-      // Date should be in YYYY-MM-DD format
-      const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-      if (!dateRegex.test(entry.date)) {
+      // Must be a real calendar date in YYYY-MM-DD format (rejects e.g. 2026-02-31)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || formatDate(parseLocalDate(entry.date)) !== entry.date) {
         return false;
       }
 
@@ -589,75 +575,6 @@ class StorageService {
 
       return hasEnergyData || hasStressData || hasSourceData;
     });
-  }
-
-  // Development helper: Generate sample data for analytics testing
-  async generateSampleData(days = 14) {
-    try {
-      const entries = {};
-      const today = new Date();
-
-      for (let i = 0; i < days; i++) {
-        const date = getTodayString(new Date(today.getTime() - i * 24 * 60 * 60 * 1000));
-        
-        // Generate realistic but varied data
-        const baseEnergy = 5 + Math.random() * 3; // 5-8 base
-        const baseStress = 3 + Math.random() * 4; // 3-7 base
-        
-        entries[date] = {
-          date,
-          energyLevels: {
-            morning: Math.max(1, Math.min(10, Math.round(baseEnergy + (Math.random() - 0.5) * 2))),
-            afternoon: Math.max(1, Math.min(10, Math.round(baseEnergy - 1 + (Math.random() - 0.5) * 2))),
-            evening: Math.max(1, Math.min(10, Math.round(baseEnergy - 0.5 + (Math.random() - 0.5) * 2))),
-          },
-          stressLevels: {
-            morning: Math.max(1, Math.min(10, Math.round(baseStress + (Math.random() - 0.5) * 2))),
-            afternoon: Math.max(1, Math.min(10, Math.round(baseStress + 1 + (Math.random() - 0.5) * 2))),
-            evening: Math.max(1, Math.min(10, Math.round(baseStress - 0.5 + (Math.random() - 0.5) * 2))),
-          },
-          energySources: this.getRandomEnergySources(),
-          stressSources: this.getRandomStressSources(),
-          notes: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-      }
-
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-      return entries;
-    } catch (error) {
-      console.error('Error generating sample data:', error);
-      throw error;
-    }
-  }
-
-  getRandomEnergySources() {
-    const sources = [
-      'Good sleep, morning coffee',
-      'Exercise, healthy breakfast', 
-      'Team collaboration, problem solving',
-      'Deep work session, flow state',
-      'Quality time with family',
-      'Accomplished goals, positive feedback',
-      'Nature walk, fresh air',
-      'Learning something new'
-    ];
-    return sources[Math.floor(Math.random() * sources.length)];
-  }
-
-  getRandomStressSources() {
-    const sources = [
-      'Deadline pressure, too many meetings',
-      'Technical issues, interruptions',
-      'Email overload, context switching',
-      'Work-life balance, time management',
-      'Financial concerns, planning',
-      'Health worries, lack of sleep',
-      'Traffic, unexpected delays',
-      'Difficult conversations, conflicts'
-    ];
-    return sources[Math.floor(Math.random() * sources.length)];
   }
 
   // Notification settings methods

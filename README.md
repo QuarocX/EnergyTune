@@ -90,8 +90,7 @@ EnergyTune helps when you notice patterns like crashing every Tuesday afternoon 
 
 ### Prerequisites
 
-- Node.js 18+ (LTS recommended)
-- npm or yarn
+- Node.js 22.14 or newer
 - iOS Development: macOS with Xcode 27 installed
 - Android Development: Android Studio with Android SDK
 
@@ -110,18 +109,20 @@ npm install
 
 ```bash
 # Start development server
-npx expo start --clear --reset-cache
+npx expo start
 
+# Check before pushing (lint and tests)
+npm run check
 
-
-
+# Create demo entries, then import demo-data.json under Profile
+npm run demo-data
 ```
 
 ### Production Builds
 
 **iOS IPA (TestFlight / App Store — signed, use Transporter):**
 
-Each run increments `expo.ios.buildNumber` in `app.json` (required for uploads). Add `--bump-expo-version` if you also want a patch bump to `expo.version`.
+Each run increments `expo.ios.buildNumber` in `app.json` (required for uploads). The app version comes from `package.json`.
 
 **Apple Team ID** is not stored in the repo (public GitHub). One-time setup:
 
@@ -135,15 +136,14 @@ Alternatively, `export APPLE_TEAM_ID=...` in your shell before running. See comm
 ```bash
 chmod +x build-testflight.sh
 ./build-testflight.sh
-# optional: ./build-testflight.sh --bump-expo-version
 ```
 
 **iOS IPA (unsigned local artifact — not for TestFlight):**
 
-The legacy `build-ipa.sh` zips the archive without distribution signing; App Store Connect / Transporter will reject it. Prefer `build-testflight.sh` above.
+The legacy `old-build-ipa.sh` zips the archive without distribution signing; App Store Connect / Transporter will reject it. Prefer `build-testflight.sh` above.
 
 ```bash
-./build-ipa.sh
+./old-build-ipa.sh
 ```
 
 **Android APK:**
@@ -183,7 +183,7 @@ cd android && ./gradlew assembleRelease
 | Charts         | React Native Chart Kit | Data visualization                |
 | Navigation     | React Navigation       | Screen routing                    |
 | Storage        | AsyncStorage           | Local data persistence            |
-| AI/ML          | Custom lightweight AI | Privacy-first pattern recognition |
+| Insights       | Bayesian regression   | On-device analysis, no AI model   |
 | Styling        | StyleSheet             | Native-style design system        |
 
 ## Architecture
@@ -281,6 +281,7 @@ EnergyTune/
 │   ├── components/      # Reusable UI components
 │   ├── screens/         # Main app screens
 │   ├── services/        # Business logic & storage
+│   ├── insights/        # On-device analysis of topics, effects and trends
 │   ├── hooks/           # Custom React hooks
 │   ├── contexts/        # React context providers
 │   ├── config/          # Theme & text configuration
@@ -289,7 +290,7 @@ EnergyTune/
 ├── App.js               # Application entry point
 ├── build-testflight.sh       # iOS signed IPA for TestFlight (needs .env.testflight or APPLE_TEAM_ID)
 ├── .env.testflight.example   # Template for local APPLE_TEAM_ID (copy to .env.testflight, gitignored)
-├── build-ipa.sh         # Legacy unsigned IPA zip (local only; gitignored in this repo)
+├── old-build-ipa.sh     # Legacy unsigned IPA zip
 ├── .releaserc.json      # Semantic-release configuration
 └── package.json         # Dependencies & scripts
 ```

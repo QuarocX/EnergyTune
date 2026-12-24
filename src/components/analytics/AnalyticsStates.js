@@ -101,7 +101,7 @@ export const AnalyticsEmptyState = ({ theme: customTheme, currentEntryCount = 0,
 
         {/* Feature Preview Cards */}
         <View style={styles.cardsContainer}>
-          <Text style={styles.cardsTitle}>What You'll Get</Text>
+          <Text style={styles.cardsTitle}>What you&apos;ll get</Text>
           {featureCards.map((card, index) => (
             <View key={index} style={styles.featureCard}>
               <Text style={styles.cardIcon}>{card.icon}</Text>

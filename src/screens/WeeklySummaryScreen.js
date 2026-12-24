@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,11 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Share,
-  Platform,
   Modal,
-  Pressable,
-  PanResponder,
-  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -33,12 +29,6 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
   const [error, setError] = useState(null);
   const [selectedPattern, setSelectedPattern] = useState(null);
   
-  // Test mode state for algorithm comparison
-  const [testMode, setTestMode] = useState(false);
-  const [summaryComparison, setSummaryComparison] = useState(null);
-  const [tapCount, setTapCount] = useState(0);
-  const tapTimerRef = useRef(null);
-  
   // Get date range from route params, or use last complete week
   const dateRange = route?.params?.dateRange || null;
   
@@ -46,7 +36,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
     loadSummary();
   }, []);
   
-  const loadSummary = async (algorithm = 'tfidf') => {
+  const loadSummary = async () => {
     try {
       setLoading(true);
       setError(null);
@@ -62,8 +52,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
         endDate = lastWeek.end;
       }
       
-      // Generate summary with specified algorithm
-      const summaryData = await WeeklySummaryService.generateWeeklySummary(startDate, endDate, algorithm);
+      const summaryData = await WeeklySummaryService.generateWeeklySummary(startDate, endDate);
       setSummary(summaryData);
     } catch (err) {
       console.error('[WeeklySummary Screen] Error loading summary:', err);
@@ -71,67 +60,6 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
     } finally {
       setLoading(false);
     }
-  };
-  
-  // Load both algorithms for comparison
-  const loadComparison = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // Determine date range
-      let startDate, endDate;
-      if (dateRange) {
-        startDate = dateRange.start;
-        endDate = dateRange.end;
-      } else {
-        const lastWeek = WeeklySummaryService.getLastCompleteWeek();
-        startDate = lastWeek.start;
-        endDate = lastWeek.end;
-      }
-      
-      // Generate summaries with both algorithms
-      const tfidfSummary = await WeeklySummaryService.generateWeeklySummary(startDate, endDate, 'tfidf');
-      const phraseSummary = await WeeklySummaryService.generateWeeklySummary(startDate, endDate, 'phrase_grouping');
-      
-      setSummaryComparison({
-        tfidf: tfidfSummary,
-        phrase_grouping: phraseSummary
-      });
-      setSummary(tfidfSummary); // Default to TF-IDF
-    } catch (err) {
-      console.error('[WeeklySummary Screen] Error loading comparison:', err);
-      setError(err.message || 'Failed to load comparison');
-    } finally {
-      setLoading(false);
-    }
-  };
-  
-  // Handle triple-tap to enable test mode
-  const handleHeaderTap = () => {
-    setTapCount(prev => prev + 1);
-    
-    if (tapTimerRef.current) {
-      clearTimeout(tapTimerRef.current);
-    }
-    
-    tapTimerRef.current = setTimeout(() => {
-      if (tapCount + 1 >= 3) {
-        // Triple tap detected - toggle test mode
-        const newTestMode = !testMode;
-        setTestMode(newTestMode);
-        
-        if (newTestMode) {
-          // Load comparison when entering test mode
-          loadComparison();
-        } else {
-          // Reset to normal mode
-          setSummaryComparison(null);
-          loadSummary('tfidf');
-        }
-      }
-      setTapCount(0);
-    }, 500);
   };
   
   const handleShare = async () => {
@@ -170,7 +98,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
     }
     
     if (summary.topEnergySources.length > 0) {
-      text += `\n⚡ What helped:\n`;
+      text += `\n⚡ What gave me energy:\n`;
       summary.topEnergySources.forEach(source => {
         text += `  • ${source.label} (${source.count}x)\n`;
       });
@@ -221,16 +149,9 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
         >
           <Ionicons name="close" size={28} color={theme.colors.label} />
         </TouchableOpacity>
-        <TouchableOpacity
-          onPress={handleHeaderTap}
-          style={styles.headerTitleContainer}
-          activeOpacity={0.8}
-        >
+        <View style={styles.headerTitleContainer}>
           <Text style={styles.headerTitle}>Your Week</Text>
-          {testMode && (
-            <Text style={styles.testModeIndicator}>🧪 Test Mode</Text>
-          )}
-        </TouchableOpacity>
+        </View>
         <TouchableOpacity style={styles.shareButton} onPress={handleShare}>
           <Ionicons name="share-outline" size={24} color={theme.colors.systemBlue} />
         </TouchableOpacity>
@@ -308,10 +229,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
         {/* What Helped You */}
         {summary.topEnergySources.length > 0 && (
           <View style={styles.sourcesCard}>
-            <Text style={styles.sourcesTitle}>⚡ What helped you</Text>
-            {testMode && summary.algorithm && (
-              <Text style={styles.algorithmBadge}>Algorithm: {summary.algorithm === 'tfidf' ? 'TF-IDF' : 'Phrase Grouping'}</Text>
-            )}
+            <Text style={styles.sourcesTitle}>⚡ What you said gave you energy</Text>
             {summary.topEnergySources.map((source, index) => (
               <TouchableOpacity
                 key={index}
@@ -335,10 +253,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
         {/* What Stressed You */}
         {summary.topStressors.length > 0 && (
           <View style={styles.sourcesCard}>
-            <Text style={styles.sourcesTitle}>😰 What stressed you</Text>
-            {testMode && summary.algorithm && (
-              <Text style={styles.algorithmBadge}>Algorithm: {summary.algorithm === 'tfidf' ? 'TF-IDF' : 'Phrase Grouping'}</Text>
-            )}
+            <Text style={styles.sourcesTitle}>😰 What you said stressed you</Text>
             {summary.topStressors.map((source, index) => (
               <TouchableOpacity
                 key={index}
@@ -356,70 +271,6 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
                 </View>
               </TouchableOpacity>
             ))}
-          </View>
-        )}
-        
-        {/* Test Mode: Comparison View */}
-        {testMode && summaryComparison && (
-          <View style={styles.comparisonCard}>
-            <Text style={styles.comparisonTitle}>🧪 Algorithm Comparison</Text>
-            <Text style={styles.comparisonSubtitle}>
-              Comparing TF-IDF (new) vs Phrase Grouping (old)
-            </Text>
-            
-            {/* Compare Energy Sources */}
-            {(summaryComparison.tfidf.topEnergySources.length > 0 || summaryComparison.phrase_grouping.topEnergySources.length > 0) && (
-              <View style={styles.comparisonSection}>
-                <Text style={styles.comparisonSectionTitle}>⚡ Energy Sources Comparison</Text>
-                <View style={styles.comparisonColumns}>
-                  <View style={styles.comparisonColumn}>
-                    <Text style={styles.comparisonColumnTitle}>TF-IDF (New)</Text>
-                    {summaryComparison.tfidf.topEnergySources.map((source, idx) => (
-                      <Text key={idx} style={styles.comparisonItem}>
-                        {source.emoji} {source.label} ({source.count}x)
-                      </Text>
-                    ))}
-                  </View>
-                  <View style={styles.comparisonColumn}>
-                    <Text style={styles.comparisonColumnTitle}>Phrase Grouping (Old)</Text>
-                    {summaryComparison.phrase_grouping.topEnergySources.map((source, idx) => (
-                      <Text key={idx} style={styles.comparisonItem}>
-                        {source.emoji} {source.label} ({source.count}x)
-                      </Text>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            )}
-            
-            {/* Compare Stressors */}
-            {(summaryComparison.tfidf.topStressors.length > 0 || summaryComparison.phrase_grouping.topStressors.length > 0) && (
-              <View style={styles.comparisonSection}>
-                <Text style={styles.comparisonSectionTitle}>😰 Stressors Comparison</Text>
-                <View style={styles.comparisonColumns}>
-                  <View style={styles.comparisonColumn}>
-                    <Text style={styles.comparisonColumnTitle}>TF-IDF (New)</Text>
-                    {summaryComparison.tfidf.topStressors.map((source, idx) => (
-                      <Text key={idx} style={styles.comparisonItem}>
-                        {source.emoji} {source.label} ({source.count}x)
-                      </Text>
-                    ))}
-                  </View>
-                  <View style={styles.comparisonColumn}>
-                    <Text style={styles.comparisonColumnTitle}>Phrase Grouping (Old)</Text>
-                    {summaryComparison.phrase_grouping.topStressors.map((source, idx) => (
-                      <Text key={idx} style={styles.comparisonItem}>
-                        {source.emoji} {source.label} ({source.count}x)
-                      </Text>
-                    ))}
-                  </View>
-                </View>
-              </View>
-            )}
-            
-            <Text style={styles.comparisonNote}>
-              💡 Tip: TF-IDF provides more accurate clustering by understanding semantic meaning, not just word overlap.
-            </Text>
           </View>
         )}
         
@@ -456,61 +307,10 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
  * Shows detailed information about a specific pattern (energy source or stressor)
  */
 const PatternDetailModal = ({ pattern, visible, onClose, weekEntries, theme, styles }) => {
-  // Reset on open
-  useEffect(() => {
-    if (visible && pattern) {
-      // Ready to show
-    }
-  }, [visible, pattern]);
-
-  // Now we can safely return null if no pattern
   if (!pattern) return null;
 
-  // The pattern object from hierarchicalPatternService includes a 'sources' array
-  // that contains all the actual mentions with their dates and text.
-  // We should use those dates to find the relevant entries.
-  
-  // Get unique dates from pattern sources (if available from the full pattern data)
-  // For now, we'll filter entries by checking if any content from this pattern appears
-  const relevantEntries = [];
-  const entriesByDate = {};
-  
-  // Create a map of entries by date for quick lookup
-  weekEntries.forEach(entry => {
-    entriesByDate[entry.date] = entry;
-  });
-  
-  // If the pattern has the full source data with dates, use that
-  // Otherwise fall back to text matching
-  if (pattern.dates && pattern.dates.length > 0) {
-    // Use the dates directly from the pattern
-    pattern.dates.forEach(date => {
-      if (entriesByDate[date]) {
-        relevantEntries.push(entriesByDate[date]);
-      }
-    });
-  } else {
-    // Fallback: filter by text matching (less accurate)
-    weekEntries.forEach(entry => {
-      const sourceText = pattern.type === 'energy' ? entry.energySources : entry.stressSources;
-      if (!sourceText) return;
-      
-      // Check if any word from pattern label appears in the source text
-      const lowerText = sourceText.toLowerCase();
-      const labelWords = pattern.label.toLowerCase().split(' ');
-      
-      // Match if any significant word from the label appears
-      const matches = labelWords.some(word => {
-        if (word.length < 3) return false; // Skip short words
-        return lowerText.includes(word);
-      });
-      
-      if (matches) {
-        relevantEntries.push(entry);
-      }
-    });
-  }
-  
+  const relevantEntries = weekEntries.filter((entry) => pattern.dates.includes(entry.date));
+
   // Sort by date (most recent first)
   relevantEntries.sort((a, b) => new Date(b.date) - new Date(a.date));
   
@@ -763,11 +563,6 @@ const getStyles = (theme) => StyleSheet.create({
     fontSize: theme.typography.title3.fontSize,
     fontWeight: theme.typography.title3.fontWeight,
     color: theme.colors.label,
-  },
-  testModeIndicator: {
-    fontSize: theme.typography.caption2.fontSize,
-    color: theme.colors.systemOrange,
-    marginTop: 2,
   },
   shareButton: {
     padding: theme.spacing.xs,
@@ -1117,69 +912,5 @@ const getStyles = (theme) => StyleSheet.create({
   },
   
   // Test mode styles
-  algorithmBadge: {
-    fontSize: theme.typography.caption2.fontSize,
-    color: theme.colors.systemBlue,
-    marginBottom: theme.spacing.sm,
-    fontWeight: '500',
-  },
-  comparisonCard: {
-    backgroundColor: theme.colors.secondaryBackground,
-    borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing.lg,
-    marginBottom: theme.spacing.md,
-    borderWidth: 2,
-    borderColor: theme.colors.systemOrange,
-  },
-  comparisonTitle: {
-    fontSize: theme.typography.title3.fontSize,
-    fontWeight: '700',
-    color: theme.colors.label,
-    marginBottom: theme.spacing.xs,
-  },
-  comparisonSubtitle: {
-    fontSize: theme.typography.subheadline.fontSize,
-    color: theme.colors.secondaryText,
-    marginBottom: theme.spacing.lg,
-  },
-  comparisonSection: {
-    marginBottom: theme.spacing.lg,
-  },
-  comparisonSectionTitle: {
-    fontSize: theme.typography.headline.fontSize,
-    fontWeight: '600',
-    color: theme.colors.label,
-    marginBottom: theme.spacing.md,
-  },
-  comparisonColumns: {
-    flexDirection: 'row',
-    gap: theme.spacing.md,
-  },
-  comparisonColumn: {
-    flex: 1,
-    backgroundColor: theme.colors.primaryBackground,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
-  },
-  comparisonColumnTitle: {
-    fontSize: theme.typography.subheadline.fontSize,
-    fontWeight: '600',
-    color: theme.colors.systemBlue,
-    marginBottom: theme.spacing.sm,
-  },
-  comparisonItem: {
-    fontSize: theme.typography.body.fontSize,
-    color: theme.colors.label,
-    marginBottom: theme.spacing.xs,
-    lineHeight: 20,
-  },
-  comparisonNote: {
-    fontSize: theme.typography.subheadline.fontSize,
-    color: theme.colors.secondaryText,
-    fontStyle: 'italic',
-    textAlign: 'center',
-    marginTop: theme.spacing.sm,
-    lineHeight: 20,
-  },
 });
 

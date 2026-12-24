@@ -13,7 +13,12 @@
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "jest",
+    "lint": "eslint . --max-warnings 16",
+    "check": "npm run lint && npm test",
+    "demo-data": "node scripts/demoData.js",
+    "test:ci": "jest --ci --coverage"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.16",
@@ -23,23 +28,25 @@
     "@react-navigation/bottom-tabs": "^6.5.11",
     "@react-navigation/native": "^6.1.9",
     "@react-navigation/stack": "^6.4.1",
-    "expo": "~57.0.25",
-    "expo-build-properties": "~57.0.22",
-    "expo-dev-client": "~57.0.19",
-    "expo-document-picker": "~57.0.2",
+    "eslint-config-expo": "~57.0.2",
+    "expo": "~57.0.34",
+    "expo-build-properties": "~57.0.24",
+    "expo-dev-client": "~57.0.22",
+    "expo-document-picker": "~57.0.3",
     "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.4",
     "expo-haptics": "~57.0.3",
-    "expo-notifications": "~57.0.21",
-    "expo-sharing": "~57.0.22",
-    "expo-splash-screen": "~57.0.9",
+    "expo-notifications": "~57.0.26",
+    "expo-sharing": "~57.0.27",
+    "expo-splash-screen": "~57.0.12",
     "expo-status-bar": "~57.0.1",
+    "jest": "~29.7.0",
+    "jest-expo": "~57.0.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-chart-kit": "^6.12.0",
     "react-native-gesture-handler": "~2.32.0",
-    "react-native-keyboard-aware-scroll-view": "^0.9.5",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
@@ -55,7 +62,36 @@
     "@semantic-release/release-notes-generator": "^14.1.0",
     "baseline-browser-mapping": "^2.9.11",
     "conventional-changelog-conventionalcommits": "^9.1.0",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.1",
     "semantic-release": "^25.0.2"
   },
-  "private": true
+  "private": true,
+  "jest": {
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/ios/",
+      "/android/"
+    ],
+    "setupFiles": [
+      "./jest.setup.js"
+    ],
+    "collectCoverageFrom": [
+      "src/insights/**/*.js",
+      "src/services/storage.js"
+    ],
+    "coverageThreshold": {
+      "./src/insights/": {
+        "lines": 95,
+        "branches": 85
+      },
+      "./src/services/storage.js": {
+        "lines": 70
+      }
+    }
+  },
+  "engines": {
+    "node": ">=22.14"
+  }
 }

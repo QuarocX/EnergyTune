@@ -19,7 +19,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '../contexts/ThemeContext';
 import { getTheme } from '../config/theme';
 import { dashboard, common } from '../config/texts';
-import { calculateAverage, formatDisplayDate, getDaysAgo } from '../utils/helpers';
+import { calculateAverage, getDaysAgo } from '../utils/helpers';
 import { getCelebrationState, clearCelebrationState } from '../utils/celebrationState';
 import { isEntryComplete, hasAnyData } from '../utils/entryValidation';
 import StorageService from '../services/storage';

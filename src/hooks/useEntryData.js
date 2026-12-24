@@ -43,7 +43,7 @@ export const useEntryData = (selectedDate) => {
     saveEnergySourcesDebounced.current = debounce(async (text) => {
       try {
         await StorageService.updateEnergySources(selectedDate, text);
-      } catch (error) {
+      } catch {
         Alert.alert(common.error, entryTexts.alerts.saveEnergySourcesError);
       }
     }, 500);
@@ -51,7 +51,7 @@ export const useEntryData = (selectedDate) => {
     saveStressSourcesDebounced.current = debounce(async (text) => {
       try {
         await StorageService.updateStressSources(selectedDate, text);
-      } catch (error) {
+      } catch {
         Alert.alert(common.error, entryTexts.alerts.saveStressSourcesError);
       }
     }, 500);

@@ -443,7 +443,7 @@ class NotificationService {
       const typeLabel = type === 'energy' ? 'Energy' : 'Stress';
       const today = getTodayString();
       
-      const notificationId = await Notifications.scheduleNotificationAsync({
+      await Notifications.scheduleNotificationAsync({
         content: {
           title: '✓ Logged!',
           body: `${periodLabel} ${typeLabel}: ${value}`,
