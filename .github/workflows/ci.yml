@@ -28,7 +28,9 @@ jobs:
       - name: Test
         run: npm test -- --ci
 
+      # Only a warning: Expo publishes patches often, and that must not block a release
       - name: Check package versions against the Expo SDK
+        continue-on-error: true
         run: npx expo install --check
 
       - name: Bundle for iOS and Android
