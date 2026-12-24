@@ -49,3 +49,6 @@ yarn-error.*
 # Build scripts and logs
 build-ipa.sh
 ios/build/build.log
+
+# Demo data (npm run demo-data)
+demo-data.json
