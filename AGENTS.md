@@ -16,6 +16,7 @@ React Native app (Expo SDK 57, JavaScript, no TypeScript) for logging energy and
 npm ci                 # install
 npm run lint           # ESLint; errors fail CI
 npm test               # Jest
+npm run test:ci        # Jest with the minimum coverage CI requires
 npm run check          # lint and tests
 npm run demo-data      # writes demo-data.json, import it under Profile
 npx expo start         # development server
@@ -51,4 +52,6 @@ Findings show what goes together, not what causes what. Keep the wording that wa
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/). `feat:` and `fix:` create a release, `chore:` does not.
 - Work happens on `dev` or feature branches. A push to `main` runs the checks and then semantic-release.
 - The app version comes from `package.json`, which semantic-release updates. Do not edit it by hand.
+- The checks in `.github/workflows/ci.yml` must pass first: lint with privacy rules, tests with minimum coverage, security audit, bundling and native project generation.
+- `ios/` and `android/` are generated and not in git. Change native settings in `app.json`. Only `ios/ci_scripts` is tracked, for Xcode Cloud.
 - `./build-testflight.sh` builds the signed iOS app and raises the build number in `app.json`.
