@@ -3,19 +3,13 @@
     "name": "EnergyTune",
     "slug": "energytune",
     "scheme": "energytune",
-    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "energytune.app",
-      "buildNumber": "3",
+      "buildNumber": "9",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
@@ -28,9 +22,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "permissions": [
-        "POST_NOTIFICATIONS",
         "POST_NOTIFICATIONS"
       ],
       "package": "energytune.app"
@@ -48,17 +40,32 @@
       [
         "expo-notifications",
         {
+          "icon": "./assets/icon.png",
           "color": "#007AFF",
           "sounds": [],
           "mode": "production"
         }
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-sharing",
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "imageWidth": 200
+        }
       ]
-    ],
-    "notification": {
-      "icon": "./assets/icon.png",
-      "color": "#007AFF",
-      "androidMode": "default",
-      "androidCollapsedTitle": "Check in with EnergyTune"
-    }
+    ]
   }
 }

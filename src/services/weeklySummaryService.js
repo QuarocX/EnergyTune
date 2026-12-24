@@ -1,5 +1,5 @@
 import StorageService from './storage';
-import HierarchicalPatternService from './hierarchicalPatternService';
+import { findTopSources } from '../insights/insights';
 
 /**
  * Weekly Summary Service - Generates simple, zen-like weekly summaries
@@ -10,10 +10,9 @@ class WeeklySummaryService {
    * Generate a weekly summary for a date range
    * @param {string} startDate - ISO date string (YYYY-MM-DD)
    * @param {string} endDate - ISO date string (YYYY-MM-DD)
-   * @param {string} algorithm - Algorithm to use: 'phrase_grouping' (default) or 'tfidf' (experimental)
    * @returns {Promise<Object>} Weekly summary data
    */
-  async generateWeeklySummary(startDate, endDate, algorithm = 'phrase_grouping') {
+  async generateWeeklySummary(startDate, endDate) {
     try {
       // Fetch all entries
       const allEntries = await StorageService.getAllEntries();
@@ -34,9 +33,8 @@ class WeeklySummaryService {
       const hardestDay = this.findHardestDay(weekEntries);
       const weekState = this.determineWeekState(energyData.average, stressData.average);
       
-      // Analyze text sources (top 3 only for simplicity)
-      const topEnergySources = await this.extractTopSources(weekEntries, 'energy', 3, algorithm);
-      const topStressors = await this.extractTopSources(weekEntries, 'stress', 3, algorithm);
+      const topEnergySources = findTopSources(weekEntries, 'energy');
+      const topStressors = findTopSources(weekEntries, 'stress');
       
       const summary = {
         dateRange: { start: startDate, end: endDate },
@@ -50,7 +48,6 @@ class WeeklySummaryService {
         topStressors,
         weekEntries, // Include full entries for drill-down
         generatedAt: new Date().toISOString(),
-        algorithm, // Track which algorithm was used
       };
       
       return summary;
@@ -291,52 +288,6 @@ class WeeklySummaryService {
       description: 'A mix of ups and downs',
       color: '#8E8E93', // systemGray
     };
-  }
-  
-  /**
-   * Extract top N energy sources or stressors using pattern analysis
-   * @param {Array} entries - Week entries
-   * @param {string} type - 'energy' or 'stress'
-   * @param {number} limit - Number of top items to return (default 3)
-   * @param {string} algorithm - Algorithm to use: 'phrase_grouping' (default) or 'tfidf' (experimental)
-   */
-  async extractTopSources(entries, type, limit = 3, algorithm = 'phrase_grouping') {
-    try {
-      // Use hierarchical pattern service to analyze
-      const analysisType = type === 'energy' ? 'energy' : 'stress';
-      const result = await HierarchicalPatternService.analyzeHierarchicalPatterns(
-        entries,
-        analysisType,
-        null, // no abort function
-        null, // no progress callback
-        algorithm // clustering algorithm
-      );
-      
-      if (!result || !result.mainPatterns || result.mainPatterns.length === 0) {
-        return [];
-      }
-      
-      // Extract top N patterns with all their data (including dates)
-      return result.mainPatterns
-        .slice(0, limit)
-        .map(pattern => {
-          // Get unique days count from dates array (not total frequency)
-          const uniqueDays = pattern.dates ? [...new Set(pattern.dates)].length : pattern.frequency;
-          
-          return {
-            label: pattern.label,
-            emoji: pattern.emoji,
-            count: uniqueDays, // Use unique days, not total frequency
-            percentage: pattern.percentage,
-            dates: pattern.dates || [], // Include dates array
-            sources: pattern.sources || [], // Include full sources
-            algorithm: algorithm, // Include algorithm used
-          };
-        });
-    } catch (error) {
-      console.error(`[WeeklySummary] Error extracting ${type} sources:`, error);
-      return [];
-    }
   }
   
   /**

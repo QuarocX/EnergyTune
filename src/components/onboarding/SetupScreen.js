@@ -34,7 +34,7 @@ export const SetupScreen = ({ onComplete }) => {
     time: '18:00',
   });
 
-  const [permissionStatus, setPermissionStatus] = useState('undetermined');
+  const [, setPermissionStatus] = useState('undetermined');
   const [isRevealing, setIsRevealing] = useState(false);
   
   const revealAnim = useRef(new Animated.Value(0)).current;
@@ -558,7 +558,7 @@ export const SetupScreen = ({ onComplete }) => {
                 },
               ]}
             >
-              You're all set!
+              You&apos;re all set!
             </Animated.Text>
             <Animated.Text
               style={[

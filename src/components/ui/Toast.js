@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
-import { theme } from '../../config/theme';
+import { Text, StyleSheet, Animated } from 'react-native';
 
 export const Toast = ({ message, visible, type = 'success', duration = 2000, onHide }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;

@@ -86,6 +86,7 @@ export const TimePeriodStep = React.memo(({
     </View>
   );
 });
+TimePeriodStep.displayName = 'TimePeriodStep';
 
 const styles = StyleSheet.create({
   content: {

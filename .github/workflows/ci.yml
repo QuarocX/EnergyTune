@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Includes the privacy rules: no network calls and no logging of entries
+      - name: Lint
+        run: npm run lint
+
+      # Includes the accuracy tests of the analysis and minimum coverage
+      - name: Test
+        run: npm run test:ci
+
+      - name: Check shipped packages for critical vulnerabilities
+        run: npm audit --omit=dev --audit-level=critical
+
+      # Only a warning: Expo publishes patches often, and that must not block a release
+      - name: Check package versions against the Expo SDK
+        continue-on-error: true
+        run: npx expo install --check
+
+      - name: Bundle for iOS and Android
+        run: npx expo export --platform ios --platform android
+
+      - name: Generate the native projects
+        run: npx expo prebuild --no-install

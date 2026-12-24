@@ -1,6 +1,8 @@
 // Text configuration for EnergyTune app
 // This file centralizes all user-facing text strings for easy modification and potential localization
 
+import { version } from '../../package.json';
+
 export const texts = {
   // App Navigation & Common
   common: {
@@ -198,41 +200,89 @@ export const texts = {
   // Analytics Screen
   analytics: {
     title: 'Analytics',
-    subtitle: 'Deep insights into your patterns',
-    
-    // Weekly Insights Card
-    weeklyInsights: {
-      title: 'Weekly Overview',
-      subtitle: 'Last 7 days summary',
-      energyAverageLabel: 'Energy Average',
-      stressAverageLabel: 'Stress Average',
-      
-      // Insights
-      bestDay: {
-        title: 'Best Day',
-        icon: 'checkmark-circle',
-      },
-      challengingDay: {
-        title: 'Most Challenging',
-        icon: 'alert',
-      },
-      
-      // Detail format templates
-      detailFormat: {
-        withMetrics: (date, energy, stress) => `${date} • Energy: ${energy} • Stress: ${stress}`,
-        dateOnly: (date) => date,
-      },
+    subtitle: 'What your entries tell you',
+    energy: 'Energy',
+    stress: 'Stress',
+
+    trend: {
+      title: 'Energy and stress',
+      ranges: { 7: '7D', 30: '1M', 90: '3M', 365: '1Y', all: 'All' },
+      customRange: 'Choose dates',
+      from: 'From',
+      to: 'To',
+      bucket: { day: 'Daily averages', week: 'Weekly averages', month: 'Monthly averages' },
+      weekOf: (date) => `Week of ${date}`,
+      periods: { all: 'All day', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+      noData: 'No entries in this period',
+      noValue: '–',
+      noChange: 'Same as before',
+      change: (difference) => `${difference > 0 ? '▲' : '▼'} ${Math.abs(difference).toFixed(1)} vs. before`,
+      showAverage: 'Show average',
+      hint: 'Touch the chart to see a day',
+      bestDay: 'Best day',
+      hardestDay: 'Hardest day',
+      dayScore: (energy, stress) => `Energy ${energy} · Stress ${stress}`,
+      energyFrom: 'Energy from',
+      stressFrom: 'Stress from',
     },
-    
-    // AI Insights Card  
-    aiInsights: {
-      title: 'AI Insights',
-      subtitle: 'Advanced pattern recognition',
-      loadingTitle: 'Analyzing patterns...',
-      noDataTitle: 'Need more data',
-      noDataSubtitle: 'Track for a few more days',
-      errorTitle: 'Analysis unavailable',
-      errorSubtitle: 'Please try again later',
+
+    rhythm: {
+      title: 'Your rhythm',
+      subtitle: 'Averages of your last 90 days',
+      timeOfDay: 'Through the day',
+      week: 'Through the week',
+      weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      weekdaysPlural: ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'],
+      periodPeak: { morning: 'in the morning', afternoon: 'in the afternoon', evening: 'in the evening' },
+      peak: (period) => `Your energy is highest ${period}.`,
+      flat: 'Your energy stays about the same through the day.',
+      hardestWeekday: (weekday) => `${weekday} tend to be your hardest days.`,
+      calmVsStressful: (calm, stressful) =>
+        `On your calmest days your energy averages ${calm}. On your most stressful days it is ${stressful}.`,
+    },
+
+    patterns: {
+      title: 'What affects you',
+      basedOn: (days, first) => `From ${days} days with notes since ${first}`,
+      helps: 'Good for you',
+      drains: 'Hard on you',
+      nextDay: 'Felt the day after',
+      unclear: 'No clear effect',
+      unclearHint: 'You mention these often, but your energy and stress are about the same with and without them.',
+      nothingYet: 'Nothing stands out yet. Effects usually become clear after one to two months of notes.',
+      learningTitle: (days) => `${days} more ${days === 1 ? 'day' : 'days'} with notes to go`,
+      learningBody: 'Write down what gave you energy and what stressed you. EnergyTune then compares your days with and without each topic.',
+      dayCount: (days) => `${days} ${days === 1 ? 'day' : 'days'}`,
+      early: 'Early sign',
+      earlyFor: (outcome) => `Early sign for ${outcome}`,
+      effect: (outcome, effect) => `${effect > 0 ? '+' : '−'}${Math.abs(effect).toFixed(1)} ${outcome}`,
+      nextDaySentence: (label, outcome, effect) =>
+        `The day after ${label.toLowerCase()}, your ${outcome} is about ${Math.abs(effect).toFixed(1)} ${effect > 0 ? 'higher' : 'lower'}.`,
+      disclaimer: 'This shows what goes together in your entries. It does not prove that one causes the other. Everything is calculated on your device.',
+      showAll: (count) => `Show all ${count}`,
+      showLess: 'Show less',
+    },
+
+    detail: {
+      done: 'Done',
+      headline: (parts) => `On days you mention this, your ${parts.join(' and your ')}.`,
+      part: (outcome, effect) => `${outcome} is about ${Math.abs(effect).toFixed(1)} points ${effect > 0 ? 'higher' : 'lower'}`,
+      noEffect: 'Your energy and stress are about the same on days with and without this.',
+      notEnough: 'There are not enough days with and without this to compare yet.',
+      compare: 'Average rating',
+      withTopic: 'Days with it',
+      withoutTopic: 'Other days',
+      adjusted: 'The numbers above also account for weekends, longer trends and everything else you noted on the same day, so they can differ from these averages.',
+      range: (low, high) => `Likely between ${low} and ${high} points`,
+      certaintyTitle: 'How sure is this?',
+      evidence: {
+        clear: 'Clear. The pattern shows up consistently across your entries.',
+        early: 'Early sign. It could still be chance and may change as you add days.',
+        none: 'No clear effect so far.',
+      },
+      yourWords: 'In your words',
+      days: 'Days',
+      moreDays: (count) => `and ${count} more`,
     },
   },
 
@@ -287,6 +337,9 @@ export const texts = {
       continueButton: 'Continue ›',
       completeButton: 'Complete',
     },
+
+    // Shown before rollover hour when still logging the previous calendar day
+    gracePeriodBanner: (dateLabel) => `Still logging yesterday · ${dateLabel}`,
   },
 
   // Rating Scale Component
@@ -502,7 +555,7 @@ export const texts = {
     // App Info Section
     appSection: {
       title: 'About',
-      version: 'Version 0.0.1',
+      version: `Version ${version}`,
       description: 'EnergyTune helps you understand and manage your energy and stress patterns better.',
     },
   },

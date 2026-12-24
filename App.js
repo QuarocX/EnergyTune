@@ -7,6 +7,19 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { View, Text, TouchableOpacity, LogBox, Alert, AppState } from 'react-native';
 import * as Notifications from 'expo-notifications';
+import { DashboardScreen } from './src/screens/DashboardScreen';
+import { EntryScreen } from './src/screens/EntryScreen';
+import { AnalyticsScreen } from './src/screens/AnalyticsScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { WeeklySummaryScreen } from './src/screens/WeeklySummaryScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { getTheme } from './src/config/theme';
+import { ToastProvider, useToast } from './src/contexts/ToastContext';
+import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import { Toast } from './src/components/ui/Toast';
+import NotificationService from './src/services/notificationService';
+import StorageService from './src/services/storage';
+import { getTodayString } from './src/utils/helpers';
 
 // Suppress specific warnings that don't affect functionality
 LogBox.ignoreLogs([
@@ -33,19 +46,6 @@ if (__DEV__) {
   });
 }
 
-import { DashboardScreen } from './src/screens/DashboardScreen';
-import { EntryScreen } from './src/screens/EntryScreen';
-import { AnalyticsScreen } from './src/screens/AnalyticsScreen';
-import { ProfileScreen } from './src/screens/ProfileScreen';
-import { WeeklySummaryScreen } from './src/screens/WeeklySummaryScreen';
-import { OnboardingScreen } from './src/screens/OnboardingScreen';
-import { getTheme } from './src/config/theme';
-import { ToastProvider, useToast } from './src/contexts/ToastContext';
-import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
-import { Toast } from './src/components/ui/Toast';
-import NotificationService from './src/services/notificationService';
-import StorageService from './src/services/storage';
-import { getTodayString } from './src/utils/helpers';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -450,21 +450,15 @@ class ErrorBoundary extends React.Component {
 
 // Root App component with providers
 export default function App() {
-  try {
-    return (
-      <ErrorBoundary>
-        <SafeAreaProvider>
-          <ThemeProvider>
-            <ToastProvider>
-              <ThemedApp />
-            </ToastProvider>
-          </ThemeProvider>
-        </SafeAreaProvider>
-      </ErrorBoundary>
-    );
-  } catch (error) {
-    console.error('Error rendering App:', error);
-    Alert.alert('Startup Error', `Failed to start app: ${error?.message || 'Unknown error'}`);
-    return null;
-  }
+  return (
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <ThemedApp />
+          </ToastProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
+  );
 }
