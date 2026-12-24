@@ -98,7 +98,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
     }
     
     if (summary.topEnergySources.length > 0) {
-      text += `\n⚡ What helped:\n`;
+      text += `\n⚡ What gave me energy:\n`;
       summary.topEnergySources.forEach(source => {
         text += `  • ${source.label} (${source.count}x)\n`;
       });
@@ -229,7 +229,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
         {/* What Helped You */}
         {summary.topEnergySources.length > 0 && (
           <View style={styles.sourcesCard}>
-            <Text style={styles.sourcesTitle}>⚡ What helped you</Text>
+            <Text style={styles.sourcesTitle}>⚡ What you said gave you energy</Text>
             {summary.topEnergySources.map((source, index) => (
               <TouchableOpacity
                 key={index}
@@ -253,7 +253,7 @@ export const WeeklySummaryScreen = ({ navigation, route }) => {
         {/* What Stressed You */}
         {summary.topStressors.length > 0 && (
           <View style={styles.sourcesCard}>
-            <Text style={styles.sourcesTitle}>😰 What stressed you</Text>
+            <Text style={styles.sourcesTitle}>😰 What you said stressed you</Text>
             {summary.topStressors.map((source, index) => (
               <TouchableOpacity
                 key={index}
