@@ -3,7 +3,6 @@
     "name": "EnergyTune",
     "slug": "energytune",
     "scheme": "energytune",
-    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -24,7 +23,6 @@
         "backgroundColor": "#ffffff"
       },
       "permissions": [
-        "POST_NOTIFICATIONS",
         "POST_NOTIFICATIONS"
       ],
       "package": "energytune.app"

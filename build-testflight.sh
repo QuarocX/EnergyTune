@@ -15,7 +15,7 @@
 #
 # What this script does:
 #   • Increments expo.ios.buildNumber in app.json (required for each TestFlight upload)
-#   • Optionally bumps expo.version patch (see --bump-expo-version)
+#   • Takes the app version from package.json (maintained by semantic-release)
 #   • Runs expo prebuild --platform ios --clean
 #   • Installs pods
 #   • Verifies you have an Apple Distribution certificate (warns if missing)
@@ -32,7 +32,6 @@
 # Usage:
 #   chmod +x build-testflight.sh
 #   ./build-testflight.sh
-#   ./build-testflight.sh --bump-expo-version   # also patch-bump expo.version in app.json
 # ──────────────────────────────────────────────────────────────────────────────
 
 # ── Paths (needed before loading local env) ──────────────────────────────────
@@ -60,13 +59,6 @@ EXPORT_DIR="${BUILD_DIR}/export"
 BUILD_LOG="${BUILD_DIR}/build.log"
 IPA_OUTPUT="${SCRIPT_DIR}/${APP_NAME}.ipa"
 EXPORT_PLIST="${BUILD_DIR}/ExportOptions.plist"
-
-BUMP_EXPO_VERSION=0
-for arg in "$@"; do
-  case $arg in
-    --bump-expo-version) BUMP_EXPO_VERSION=1 ;;
-  esac
-done
 
 # UTF-8 for CocoaPods / Ruby
 export LANG=en_US.UTF-8
@@ -111,46 +103,23 @@ echo "$(bold '🚀 EnergyTune — TestFlight IPA Builder')"
 echo "─────────────────────────────────────────────────"
 echo ""
 
-# ── Step 1: Bump iOS build number (and optionally marketing version) in app.json
+# ── Step 1: Bump iOS build number in app.json ─────────────────────────────────
 step 1 "Bumping iOS build number in app.json"
 
 command -v node >/dev/null 2>&1 || die "node not found. Install Node.js."
 
-VERSION_OUT=$(node -e "
+NEW_BUILD_NUMBER=$(node -e "
 const fs = require('fs');
 const appPath = process.argv[1] + '/app.json';
-const bumpMarketing = process.argv[2] === '1';
 const app = JSON.parse(fs.readFileSync(appPath, 'utf8'));
-app.expo = app.expo || {};
-app.expo.ios = app.expo.ios || {};
-const raw = app.expo.ios.buildNumber;
-const bn = parseInt(String(raw != null ? raw : '0'), 10);
-const next = (Number.isFinite(bn) ? bn : 0) + 1;
+const next = (parseInt(app.expo.ios.buildNumber, 10) || 0) + 1;
 app.expo.ios.buildNumber = String(next);
-if (bumpMarketing) {
-  const ver = (app.expo && app.expo.version) || '1.0.0';
-  const parts = ver.split('.').map(Number);
-  while (parts.length < 3) parts.push(0);
-  parts[2] = (parts[2] || 0) + 1;
-  app.expo.version = parts.slice(0, 3).join('.');
-}
 fs.writeFileSync(appPath, JSON.stringify(app, null, 2) + '\n');
-const v = (app.expo && app.expo.version) || '';
-process.stdout.write(next + ' ' + v + '\n');
-" "$SCRIPT_DIR" "$BUMP_EXPO_VERSION") || die "Failed to run version bump script."
-read -r NEW_BUILD_NUMBER NEW_EXPO_VERSION <<EOF
-${VERSION_OUT}
-EOF
+process.stdout.write(String(next));
+" "$SCRIPT_DIR") || die "Failed to update app.json build number."
 
-if [ -z "$NEW_BUILD_NUMBER" ]; then
-  die "Failed to update app.json build number."
-fi
-
-if [ "$BUMP_EXPO_VERSION" -eq 1 ]; then
-  echo "  $(green '✓') iOS build number → ${NEW_BUILD_NUMBER}, expo.version → ${NEW_EXPO_VERSION}"
-else
-  echo "  $(green '✓') iOS build number → ${NEW_BUILD_NUMBER} (expo.version unchanged; use --bump-expo-version to patch bump)"
-fi
+APP_VERSION=$(node -p "require('${SCRIPT_DIR}/package.json').version")
+echo "  $(green '✓') Version ${APP_VERSION}, iOS build number → ${NEW_BUILD_NUMBER}"
 
 # ── Step 2: Prebuild (ios/) ───────────────────────────────────────────────────
 step 2 "Prebuild iOS (energytune.app)"

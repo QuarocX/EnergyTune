@@ -1,6 +1,8 @@
 // Text configuration for EnergyTune app
 // This file centralizes all user-facing text strings for easy modification and potential localization
 
+import { version } from '../../package.json';
+
 export const texts = {
   // App Navigation & Common
   common: {
@@ -505,7 +507,7 @@ export const texts = {
     // App Info Section
     appSection: {
       title: 'About',
-      version: 'Version 0.0.1',
+      version: `Version ${version}`,
       description: 'EnergyTune helps you understand and manage your energy and stress patterns better.',
     },
   },
