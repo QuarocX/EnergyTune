@@ -1,3 +1,37 @@
+## [1.2.0](https://github.com/QuarocX/EnergyTune/compare/v1.1.0...v1.2.0) (2026-12-24)
+
+### ✨ Features
+
+* **analytics:** redesign analytics around clear effects and a new chart ([20b6bd7](https://github.com/QuarocX/EnergyTune/commit/20b6bd7232ba911941286278026e9faed1c8391e))
+* **analytics:** show certainty per rating and compare only with enough days ([e142b00](https://github.com/QuarocX/EnergyTune/commit/e142b004cde8c931f66eaff63a77223aa9de950e))
+* **insights:** estimate what lifts and drains energy with an on-device model ([3ecc331](https://github.com/QuarocX/EnergyTune/commit/3ecc33150d67ba37da7e662a65705345d78f7a60))
+
+### 🐛 Fixes
+
+* keep line breaks in CSV imports, validate imported values and repair haptics ([63a40a4](https://github.com/QuarocX/EnergyTune/commit/63a40a44fcb5a7a199f5fe8153be92080ece7510))
+* **summary:** say that weekly topics come from the user's own notes ([6cc0caa](https://github.com/QuarocX/EnergyTune/commit/6cc0caa75d40b8b8b8af3d18fc495c13b3aa3dc3))
+
+### 📝 Documentation
+
+* add AGENTS.md and correct setup instructions ([d214e5c](https://github.com/QuarocX/EnergyTune/commit/d214e5c0b1bbcfa474883c430071753aa2f1f1e1))
+* describe the release checks and generated native projects ([3cdf897](https://github.com/QuarocX/EnergyTune/commit/3cdf8971e02da61ebfc525b4b10543d40e01efa3))
+
+### 🏗️ Build
+
+* **deps:** update Expo SDK 57 patches and drop unused keyboard package ([1abafb0](https://github.com/QuarocX/EnergyTune/commit/1abafb0b70d0dc2e661d611817aa73ff89203674))
+* **ios:** add the Xcode Cloud script that generates the project ([c49aa51](https://github.com/QuarocX/EnergyTune/commit/c49aa5146eec7ebdc501b88452ba8e47121c6845))
+* use package.json as the only app version and allow EAS store builds ([b215f11](https://github.com/QuarocX/EnergyTune/commit/b215f1103a69628fb48856391f4c3f9f7e898795))
+
+### 👷 CI
+
+* enforce privacy rules, coverage, audit and native project checks ([6e2ab4d](https://github.com/QuarocX/EnergyTune/commit/6e2ab4dab33d86b7c136f9b332c40dd1af04351c))
+* run lint, tests and bundling before every release ([64cafb1](https://github.com/QuarocX/EnergyTune/commit/64cafb147b5dbfa90cad6a8484abfed609538655))
+
+### 🔧 Chores
+
+* **ios27:** updated packages for ios27 and adopted notifications when fille dalready ([5702212](https://github.com/QuarocX/EnergyTune/commit/5702212592a50c97d5d0cf02de64dff4439b43c2))
+* **small-fixes:** change notification default number! ([46d828e](https://github.com/QuarocX/EnergyTune/commit/46d828e1b98a3aab37e526722e8e717596ee604d))
+
 ## [1.1.0](https://github.com/QuarocX/EnergyTune/compare/v1.0.1...v1.1.0) (2026-03-29)
 
 ### ✨ Features
