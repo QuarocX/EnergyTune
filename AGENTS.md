@@ -54,4 +54,5 @@ Findings show what goes together, not what causes what. Keep the wording that wa
 - The app version comes from `package.json`, which semantic-release updates. Do not edit it by hand.
 - The checks in `.github/workflows/ci.yml` must pass first: lint with privacy rules, tests with minimum coverage, security audit, bundling and native project generation.
 - `ios/` and `android/` are generated and not in git. Change native settings in `app.json`. Only `ios/ci_scripts` is tracked, for Xcode Cloud.
+- Xcode Cloud also builds every push to `main` and sends it to TestFlight. A release pushes twice (the change, then the version bump), and auto-cancel keeps only the second build, which has the right version.
 - `./build-testflight.sh` builds the signed iOS app and raises the build number in `app.json`.
