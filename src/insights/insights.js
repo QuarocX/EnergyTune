@@ -61,9 +61,10 @@ const mergeInseparable = (topics) => {
     if (twin) {
       twin.label = `${twin.label} + ${topic.label.toLowerCase()}`;
       twin.mentions = [...twin.mentions, ...topic.mentions];
+      twin.parts.push(topic.id);
       topic.dates.forEach((date) => twin.dates.add(date));
     } else {
-      merged.push({ ...topic, dates: new Set(topic.dates) });
+      merged.push({ ...topic, parts: [topic.id], dates: new Set(topic.dates) });
     }
   }
   return merged;
@@ -176,7 +177,7 @@ export const findPatterns = (entries) => {
       { topic, outcome: 'stress', result: stress.nextDay.get(topic.id) },
     ])
     .filter(({ result }) => result && passes(result, CLEAR_NEXT_DAY))
-    .map(({ topic, outcome, result }) => ({ id: topic.id, label: topic.label, emoji: topic.emoji, outcome, ...result }))
+    .map(({ topic, outcome, result }) => ({ id: topic.id, label: topic.label, emoji: topic.emoji, topic, outcome, ...result }))
     .sort((a, b) => Math.abs(b.effect) - Math.abs(a.effect));
 
   return {

@@ -75,7 +75,21 @@ export const PatternDetail = ({ topic, days, onClose, theme }) => {
         </View>
 
         <ScrollView contentContainerStyle={styles.content}>
-          <Text style={[theme.typography.title3, styles.headline, { color: theme.colors.text }]}>{getHeadline(shown)}</Text>
+          <View style={styles.headlines}>
+            <Text style={[theme.typography.title3, { color: theme.colors.text }]}>{getHeadline(shown)}</Text>
+            {shown.effects?.nextDay.map(({ outcome, effect }) => (
+              <Text key={outcome} style={[theme.typography.title3, { color: theme.colors.text }]}>
+                {analytics.patterns.nextDaySentence(outcome, effect)}
+              </Text>
+            ))}
+          </View>
+
+          {shown.advice && (
+            <View style={card}>
+              <Text style={small}>{texts.tryThis}</Text>
+              <Text style={heading}>{shown.advice.text}</Text>
+            </View>
+          )}
 
           {outcomes.length > 0 && (
             <View style={card}>
@@ -140,8 +154,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, padding: 20 },
   title: { flex: 1 },
   content: { paddingHorizontal: 16, paddingBottom: 32, gap: 16 },
-  headline: { paddingHorizontal: 4 },
-  card: { borderRadius: 16, padding: 16, gap: 8 },
+  headlines: { paddingHorizontal: 4, gap: 8 },
+  card: { borderRadius: 24, padding: 16, gap: 8 },
   comparison: { gap: 6, marginBottom: 8 },
   evidence: { gap: 2 },
   outcome: { fontWeight: '600' },

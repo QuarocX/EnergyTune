@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { analytics } from '../../config/texts';
 import { getRhythm } from '../../insights/trends';
 import { getTodayString } from '../../utils/helpers';
-import { Card } from './Card';
+import { Section } from './Section';
 
 const texts = analytics.rhythm;
 const BAR_HEIGHT = 72;
@@ -46,7 +46,7 @@ export const RhythmCard = ({ days, theme }) => {
   const heading = [theme.typography.headline, styles.heading, { color: theme.colors.text }];
 
   return (
-    <Card title={texts.title} subtitle={texts.subtitle} theme={theme}>
+    <Section title={texts.title} subtitle={texts.subtitle} theme={theme}>
       <View style={styles.legend}>
         {['energy', 'stress'].map((key) => (
           <View key={key} style={styles.legendItem}>
@@ -79,12 +79,12 @@ export const RhythmCard = ({ days, theme }) => {
           {texts.calmVsStressful(calmVsStressful.calm.toFixed(1), calmVsStressful.stressful.toFixed(1))}
         </Text>
       )}
-    </Card>
+    </Section>
   );
 };
 
 const styles = StyleSheet.create({
-  legend: { flexDirection: 'row', gap: 16, marginTop: 12 },
+  legend: { flexDirection: 'row', gap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 10, height: 10, borderRadius: 3 },
   heading: { marginTop: 20 },

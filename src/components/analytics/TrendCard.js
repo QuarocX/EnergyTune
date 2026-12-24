@@ -6,7 +6,7 @@ import { analytics } from '../../config/texts';
 import { getTrend, getWeekAround, resolveRange } from '../../insights/trends';
 import { getTodayString, hapticFeedback, parseLocalDate } from '../../utils/helpers';
 import { DatePicker } from '../ui/DatePicker';
-import { Card } from './Card';
+import { Section } from './Section';
 import { SegmentedControl } from './SegmentedControl';
 import { SERIES, TrendChart } from './TrendChart';
 
@@ -57,7 +57,7 @@ export const TrendCard = ({ days, theme }) => {
   };
 
   return (
-    <Card title={texts.title} subtitle={selected ? formatPoint(selected, trend.bucket) : dateRange} theme={theme}>
+    <Section title={texts.title} subtitle={selected ? formatPoint(selected, trend.bucket) : dateRange} theme={theme}>
       <View style={styles.rangeRow}>
         <SegmentedControl options={RANGES} selected={range} onSelect={changeRange} theme={theme} style={styles.ranges} />
         <TouchableOpacity
@@ -187,14 +187,14 @@ export const TrendCard = ({ days, theme }) => {
           ))}
         </View>
       )}
-    </Card>
+    </Section>
   );
 };
 
 const styles = StyleSheet.create({
-  rangeRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
+  rangeRow: { flexDirection: 'row', gap: 8 },
   ranges: { flex: 1 },
-  calendarButton: { width: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  calendarButton: { width: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   customRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
   customField: { flex: 1, gap: 4 },
   tiles: { flexDirection: 'row', gap: 12, marginTop: 16, marginBottom: 8 },

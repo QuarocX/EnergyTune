@@ -95,6 +95,17 @@ export const getTrend = (days, range, today, period = 'all') => {
   };
 };
 
+const RECENT_DAYS = 30;
+const MIN_CHANGE = 0.3;
+
+/** How the last 30 days compare with the 30 before: 'up', 'down' or 'same'. Null without enough days. */
+export const getRecentChange = (days, today) => {
+  const { change } = getTrend(days, RECENT_DAYS, today);
+  if (change.energy === null || change.stress === null) return null;
+  const direction = (value) => (Math.abs(value) < MIN_CHANGE ? 'same' : value > 0 ? 'up' : 'down');
+  return { energy: direction(change.energy), stress: direction(change.stress) };
+};
+
 const RHYTHM_DAYS = 90;
 const MIN_RHYTHM_DAYS = 7;
 const MIN_WEEKDAY_COUNT = 3;

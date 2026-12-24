@@ -10,7 +10,7 @@ export const SegmentedControl = ({ options, selected, onSelect, theme, style }) 
       return (
         <TouchableOpacity
           key={key}
-          style={[styles.segment, isSelected && { backgroundColor: theme.colors.tertiaryBackground }]}
+          style={[styles.segment, isSelected && [styles.selected, { backgroundColor: theme.colors.segment }]]}
           onPress={() => {
             hapticFeedback();
             onSelect(key);
@@ -34,16 +34,23 @@ export const SegmentedControl = ({ options, selected, onSelect, theme, style }) 
 const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
-    borderRadius: 10,
+    borderRadius: 20,
     padding: 2,
   },
   segment: {
     flex: 1,
-    minHeight: 36,
+    minHeight: 34,
     paddingHorizontal: 4,
-    borderRadius: 8,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  selected: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    elevation: 2,
   },
   label: {
     fontSize: 13,
