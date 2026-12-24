@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Dimensions, Animated } from 'react-native';
 import { ENERGY_LEVELS, STRESS_LEVELS } from '../../utils/constants';
 import { ratingScale } from '../../config/texts';
+import { hapticFeedback } from '../../utils/helpers';
 import { getTheme } from '../../config/theme';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -21,15 +22,6 @@ export const RatingScale = React.memo(({
   const feedbackScale = useRef(new Animated.Value(0.8)).current;
   const levels = type === 'energy' ? ENERGY_LEVELS : STRESS_LEVELS;
   const color = type === 'energy' ? currentTheme.colors.energy : currentTheme.colors.stress;
-
-  const triggerHaptic = useCallback(async () => {
-    try {
-      const { Haptics } = await import('expo-haptics');
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch (error) {
-      // Haptics not available, silently fail
-    }
-  }, []);
 
   const showFeedbackAnimation = useCallback(() => {
     setShowFeedback(true);
@@ -78,9 +70,9 @@ export const RatingScale = React.memo(({
     onValueChange(rating);
     
     // Trigger haptic and feedback animation asynchronously (non-blocking)
-    triggerHaptic();
+    hapticFeedback();
     showFeedbackAnimation();
-  }, [onValueChange, triggerHaptic, showFeedbackAnimation]);
+  }, [onValueChange, showFeedbackAnimation]);
 
   // Use horizontal scroll for very narrow screens (iPhone SE, etc.)
   const useScrollableLayout = screenWidth < 375;
@@ -180,6 +172,7 @@ export const RatingScale = React.memo(({
     </View>
   );
 });
+RatingScale.displayName = 'RatingScale';
 
 const styles = StyleSheet.create({
   container: {

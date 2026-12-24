@@ -108,6 +108,7 @@ export const Input = forwardRef(({
     </View>
   );
 });
+Input.displayName = 'Input';
 
 const styles = StyleSheet.create({
   container: {

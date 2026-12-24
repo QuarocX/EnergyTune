@@ -558,7 +558,7 @@ export const SetupScreen = ({ onComplete }) => {
                 },
               ]}
             >
-              You're all set!
+              You&apos;re all set!
             </Animated.Text>
             <Animated.Text
               style={[

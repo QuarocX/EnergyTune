@@ -1,5 +1,5 @@
 // Helper functions
-import { Animated, Easing } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { dateDisplay } from '../config/texts';
 
 /** Until this local hour, the default entry day is still yesterday. */
@@ -113,23 +113,8 @@ export const getTimeOfDay = () => {
 
 export const hapticFeedback = async (intensity = 'Light') => {
   try {
-    const { Haptics } = await import('expo-haptics');
-    const feedbackType = {
-      'Light': Haptics.ImpactFeedbackStyle.Light,
-      'Medium': Haptics.ImpactFeedbackStyle.Medium,
-      'Heavy': Haptics.ImpactFeedbackStyle.Heavy,
-    };
-    await Haptics.impactAsync(feedbackType[intensity] || feedbackType.Light);
-  } catch (error) {
-    // Haptics not available (web), silently fail
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle[intensity] ?? Haptics.ImpactFeedbackStyle.Light);
+  } catch {
+    // Haptics are not available on this device (e.g. web)
   }
-};
-
-export const successHaptic = () => {
-  // Non-blocking haptic feedback
-  import('expo-haptics').then(({ Haptics }) => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-  }).catch(() => {
-    // Haptics not available (web), silently fail
-  });
 };
