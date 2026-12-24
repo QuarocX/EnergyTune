@@ -1,6 +1,8 @@
 import { formatDate, parseLocalDate } from '../utils/helpers';
 import { PERIODS } from './insights';
 
+const MIN_DAYS_TO_COMPARE = 3;
+
 const average = (values) => {
   const present = values.filter((value) => value > 0);
   return present.length ? present.reduce((sum, value) => sum + value, 0) / present.length : null;
@@ -71,7 +73,8 @@ export const getTrend = (days, range, today, period = 'all') => {
   }
 
   const averages = averagesOf(current);
-  const before = averagesOf(range === 'all' ? [] : inRange(addDays(start, -length), addDays(start, -1)));
+  const earlier = range === 'all' ? [] : inRange(addDays(start, -length), addDays(start, -1));
+  const before = averagesOf(earlier.length >= MIN_DAYS_TO_COMPARE ? earlier : []);
   const change = (outcome) =>
     averages[outcome] === null || before[outcome] === null ? null : averages[outcome] - before[outcome];
 

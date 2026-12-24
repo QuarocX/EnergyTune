@@ -18,9 +18,14 @@ describe('getTrend', () => {
   });
 
   it('compares with the same length of time before', () => {
-    const { averages, change } = getTrend(days, 7, TODAY);
+    const earlier = toDays([entry('2026-06-18', 3, 5), entry('2026-06-19', 5, 5)]);
+    const { averages, change } = getTrend([...earlier, ...days], 7, TODAY);
     expect(averages.energy).toBeCloseTo(19 / 3);
     expect(change.energy).toBeCloseTo(19 / 3 - 4);
+  });
+
+  it('does not compare with only one or two earlier days', () => {
+    expect(getTrend(days, 7, TODAY).change.energy).toBeNull();
   });
 
   it('finds the best and hardest day', () => {

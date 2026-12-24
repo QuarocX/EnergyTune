@@ -254,6 +254,7 @@ export const texts = {
       learningBody: 'Write down what gave you energy and what stressed you. EnergyTune then compares your days with and without each topic.',
       dayCount: (days) => `${days} ${days === 1 ? 'day' : 'days'}`,
       early: 'Early sign',
+      earlyFor: (outcome) => `Early sign for ${outcome}`,
       effect: (outcome, effect) => `${effect > 0 ? '+' : '−'}${Math.abs(effect).toFixed(1)} ${outcome}`,
       nextDaySentence: (label, outcome, effect) =>
         `The day after ${label.toLowerCase()}, your ${outcome} is about ${Math.abs(effect).toFixed(1)} ${effect > 0 ? 'higher' : 'lower'}.`,
@@ -272,7 +273,7 @@ export const texts = {
       withTopic: 'Days with it',
       withoutTopic: 'Other days',
       adjusted: 'The numbers above also account for weekends, longer trends and everything else you noted on the same day, so they can differ from these averages.',
-      range: (outcome, low, high) => `${outcome}: likely between ${low} and ${high}`,
+      range: (low, high) => `Likely between ${low} and ${high} points`,
       certaintyTitle: 'How sure is this?',
       evidence: {
         clear: 'Clear. The pattern shows up consistently across your entries.',

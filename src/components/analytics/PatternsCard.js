@@ -13,6 +13,13 @@ const COLLAPSED_COUNT = 4;
 
 const formatDate = (date) => parseLocalDate(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
+/** Says which of the shown effects are not certain yet. */
+const describeEvidence = (topic) => {
+  if (topic.evidence === 'early') return ` · ${texts.early}`;
+  const early = ['energy', 'stress'].find((outcome) => topic[`${outcome}Evidence`] === 'early');
+  return early ? ` · ${texts.earlyFor(early)}` : '';
+};
+
 const Section = ({ title, icon, topics, onSelect, theme }) => {
   const [expanded, setExpanded] = useState(false);
   if (topics.length === 0) return null;
@@ -37,7 +44,7 @@ const Section = ({ title, icon, topics, onSelect, theme }) => {
             <EffectChips topic={topic} theme={theme} />
             <Text style={[theme.typography.caption1, { color: theme.colors.systemGray }]}>
               {texts.dayCount(topic.dayCount)}
-              {topic.evidence === 'early' ? ` · ${texts.early}` : ''}
+              {describeEvidence(topic)}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={16} color={theme.colors.systemGray2} />

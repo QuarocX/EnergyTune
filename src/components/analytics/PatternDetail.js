@@ -24,7 +24,11 @@ const getHeadline = (topic) => {
   return parts.length > 0 ? texts.headline(parts) : texts.noEffect;
 };
 
-const formatSigned = (value) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(1)}`;
+const formatSigned = (value) => {
+  const rounded = Math.abs(value).toFixed(1);
+  if (rounded === '0.0') return '0';
+  return `${value > 0 ? '+' : '−'}${rounded}`;
+};
 
 const Comparison = ({ outcome, result, theme }) => (
   <View style={styles.comparison}>
@@ -86,11 +90,16 @@ export const PatternDetail = ({ topic, days, onClose, theme }) => {
           {outcomes.length > 0 && (
             <View style={card}>
               <Text style={heading}>{texts.certaintyTitle}</Text>
-              <Text style={body}>{texts.evidence[shown.evidence]}</Text>
               {outcomes.map((outcome) => (
-                <Text key={outcome} style={small}>
-                  {texts.range(analytics[outcome], formatSigned(shown[outcome].low), formatSigned(shown[outcome].high))}
-                </Text>
+                <View key={outcome} style={styles.evidence}>
+                  <Text style={body}>
+                    <Text style={styles.outcome}>{analytics[outcome]}: </Text>
+                    {texts.evidence[shown[`${outcome}Evidence`]]}
+                  </Text>
+                  <Text style={small}>
+                    {texts.range(formatSigned(shown[outcome].low), formatSigned(shown[outcome].high))}
+                  </Text>
+                </View>
               ))}
             </View>
           )}
@@ -134,6 +143,8 @@ const styles = StyleSheet.create({
   headline: { paddingHorizontal: 4 },
   card: { borderRadius: 16, padding: 16, gap: 8 },
   comparison: { gap: 6, marginBottom: 8 },
+  evidence: { gap: 2 },
+  outcome: { fontWeight: '600' },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   barLabel: { width: 92 },
   barTrack: { flex: 1 },

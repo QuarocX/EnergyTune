@@ -178,9 +178,11 @@ export const TrendCard = ({ days, theme }) => {
               <Text style={[theme.typography.headline, { color: theme.colors.text }]}>
                 {formatDay(day.date, { weekday: 'short', day: 'numeric', month: 'short' })}
               </Text>
-              <Text style={[theme.typography.caption1, { color: theme.colors.text }]}>
-                {texts.dayScore(formatValue(day.energy), formatValue(day.stress))}
-              </Text>
+              {['energy', 'stress'].map((key) => (
+                <Text key={key} style={[theme.typography.footnote, { color: theme.colors.text }]}>
+                  {analytics[key]} {formatValue(day[key])}
+                </Text>
+              ))}
             </TouchableOpacity>
           ))}
         </View>
