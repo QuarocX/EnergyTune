@@ -1,5 +1,5 @@
 import { toDays } from '../insights';
-import { getRhythm, getTrend, getWeekAround } from '../trends';
+import { checkNoteDays, checkRhythmDays, getDayPoint, getRangeChange, getRhythm, getTrend } from '../trends';
 import { createDemoEntries } from '../../../scripts/demoData';
 
 const TODAY = '2026-06-30';
@@ -48,14 +48,57 @@ describe('getTrend', () => {
   );
 });
 
-it('getWeekAround does not run past today', () => {
-  expect(getWeekAround('2026-06-29', TODAY)).toEqual({ start: '2026-06-24', end: TODAY });
-  expect(getWeekAround('2026-06-10', TODAY)).toEqual({ start: '2026-06-07', end: '2026-06-13' });
+it('getDayPoint reads one day, also for a part of it', () => {
+  const days = toDays([{ ...entry(TODAY, 5, 4), energyLevels: { morning: 9, afternoon: null, evening: 1 } }]);
+  expect(getDayPoint(days, TODAY)).toMatchObject({ date: TODAY, energy: 5, stress: 4 });
+  expect(getDayPoint(days, TODAY, 'morning').energy).toBe(9);
+  expect(getDayPoint(days, TODAY, 'afternoon').energy).toBeNull();
+  expect(getDayPoint(days, '2026-06-01')).toBeNull();
+});
+
+it('getRangeChange compares the chosen range with the time before it', () => {
+  const june = (day, energy) => entry(`2026-06-${String(day).padStart(2, '0')}`, energy, 4);
+  const days = toDays([1, 2, 3, 4, 5].map((day) => june(day, 4)).concat([6, 7, 8, 9, 10].map((day) => june(day, 7))));
+  expect(getRangeChange(days, { start: '2026-06-06', end: '2026-06-10' }, TODAY)).toEqual({ energy: 'up', stress: 'same' });
+  expect(getRangeChange(days, 'all', TODAY)).toBeNull();
+});
+
+describe('ranges with too few days', () => {
+  const demo = (days) =>
+    toDays(createDemoEntries({ days, endDate: new Date(2026, 5, 30), missing: 0 }).map((day) => ({ ...day, energySources: 'coffee' })));
+
+  it('offers the shortest longer range that has enough', () => {
+    expect(checkNoteDays(demo(120), 7, TODAY)).toEqual({ count: 7, needed: 14, isEnough: false, widerRange: 90 });
+    expect(checkRhythmDays(demo(120), { start: '2026-06-01', end: '2026-06-03' }, TODAY)).toMatchObject({ count: 3, widerRange: 90 });
+  });
+
+  it('looks further back when the last months are empty', () => {
+    const old = demo(120).filter((day) => day.date < '2026-04-01');
+    expect(checkNoteDays(old, 90, TODAY)).toMatchObject({ count: 0, widerRange: 365 });
+  });
+
+  it('offers nothing when all entries together are too few, or the range is long enough', () => {
+    expect(checkNoteDays(demo(10), 7, TODAY)).toMatchObject({ isEnough: false, widerRange: null });
+    expect(checkNoteDays(demo(120), 30, TODAY)).toMatchObject({ isEnough: true, widerRange: null });
+  });
+
+  it('counts only days with notes for effects', () => {
+    const withoutNotes = demo(20).map((day) => ({ ...day, energySources: '', stressSources: ' ' }));
+    expect(checkNoteDays(withoutNotes, 'all', TODAY).count).toBe(0);
+    expect(checkRhythmDays(withoutNotes, 'all', TODAY).isEnough).toBe(true);
+  });
 });
 
 describe('getRhythm', () => {
+  it('uses only the chosen range', () => {
+    const june = (day, energy) => entry(`2026-06-${String(day).padStart(2, '0')}`, energy, 4);
+    const days = toDays(Array.from({ length: 20 }, (_, i) => june(i + 1, i < 10 ? 3 : 8)));
+    const { periods } = getRhythm(days, { start: '2026-06-01', end: '2026-06-10' }, TODAY);
+    expect(periods[0].energy).toBe(3);
+  });
+
   it('needs a week of entries', () => {
-    expect(getRhythm(toDays(createDemoEntries({ days: 5, endDate: new Date(2026, 5, 30) })), TODAY)).toBeNull();
+    expect(getRhythm(toDays(createDemoEntries({ days: 5, endDate: new Date(2026, 5, 30) })), 90, TODAY)).toBeNull();
   });
 
   it('names a weekday only when it clearly stands out', () => {
@@ -68,7 +111,7 @@ describe('getRhythm', () => {
           return entry(`2026-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`, energy, 4);
         })
       );
-    expect(getRhythm(build(3), TODAY).hardestWeekday).toBe(1);
-    expect(getRhythm(build(6), TODAY).hardestWeekday).toBeNull();
+    expect(getRhythm(build(3), 90, TODAY).hardestWeekday).toBe(1);
+    expect(getRhythm(build(6), 90, TODAY).hardestWeekday).toBeNull();
   });
 });

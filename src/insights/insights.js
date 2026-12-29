@@ -10,7 +10,6 @@ export const MIN_DAYS_FOR_EFFECTS = 14;
 /** With fewer days, every finding stays an "early sign". */
 export const MIN_DAYS_FOR_CLEAR = 30;
 
-const MAX_DAYS = 365;
 const MIN_TOPIC_DAYS = 4; // with and without the topic
 const MAX_TOPICS = 24;
 const MAX_NEXT_DAY_TOPICS = 12;
@@ -49,6 +48,8 @@ export const toDays = (entries) =>
     }))
     .filter((day) => day.energy !== null || day.stress !== null || day.energySources.trim() || day.stressSources.trim())
     .sort((a, b) => a.dayNumber - b.dayNumber);
+
+export const hasNotes = (day) => Boolean(day.energySources.trim() || day.stressSources.trim());
 
 /** Topics that nearly always appear on the same days cannot be told apart, so show them as one. */
 const mergeInseparable = (topics) => {
@@ -127,12 +128,8 @@ const estimateFor = (outcome, days, topics) => {
  * @returns {{ daysWithNotes, daysNeeded, firstDate, helps, drains, unclear, nextDay }}
  */
 export const findPatterns = (entries) => {
-  const allDays = toDays(entries);
-  const lastDay = allDays[allDays.length - 1]?.dayNumber ?? 0;
   // Days without any notes say nothing about topics, so they are not counted as "without"
-  const days = allDays.filter(
-    (day) => day.dayNumber > lastDay - MAX_DAYS && (day.energySources.trim() || day.stressSources.trim())
-  );
+  const days = toDays(entries).filter(hasNotes);
   const summary = {
     daysWithNotes: days.length,
     daysNeeded: Math.max(0, MIN_DAYS_FOR_EFFECTS - days.length),

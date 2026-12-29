@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { analytics } from '../../config/texts';
-import { getRhythm } from '../../insights/trends';
+import { checkRhythmDays, getRhythm } from '../../insights/trends';
 import { getTodayString } from '../../utils/helpers';
 import { Section } from './Section';
+import { ShortPeriodHint } from './ShortPeriodHint';
 
 const texts = analytics.rhythm;
 const BAR_HEIGHT = 72;
@@ -37,16 +38,28 @@ const Bars = ({ items, barWidth, theme }) => (
   </View>
 );
 
-export const RhythmCard = ({ days, theme }) => {
-  const rhythm = useMemo(() => getRhythm(days, getTodayString()), [days]);
-  if (!rhythm) return null;
+export const RhythmCard = ({ days, range, onSelectRange, theme }) => {
+  const rhythm = useMemo(() => getRhythm(days, range, getTodayString()), [days, range]);
+  if (!rhythm) {
+    const { needed, count, widerRange } = checkRhythmDays(days, range, getTodayString());
+    if (widerRange === null) return null;
+    return (
+      <ShortPeriodHint
+        title={texts.title}
+        text={analytics.timeFrame.needsEntries(needed, count)}
+        widerRange={widerRange}
+        onSelectRange={onSelectRange}
+        theme={theme}
+      />
+    );
+  }
 
   const { periods, weekdays, peak, hardestWeekday, calmVsStressful } = rhythm;
   const sentence = [theme.typography.subhead, styles.sentence, { color: theme.colors.text }];
   const heading = [theme.typography.headline, styles.heading, { color: theme.colors.text }];
 
   return (
-    <Section title={texts.title} subtitle={texts.subtitle} theme={theme}>
+    <Section title={texts.title} subtitle={analytics.timeFrame.averages} theme={theme}>
       <View style={styles.legend}>
         {['energy', 'stress'].map((key) => (
           <View key={key} style={styles.legendItem}>

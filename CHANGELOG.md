@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/QuarocX/EnergyTune/compare/v1.3.0...v1.4.0) (2026-12-29)
+
+### ✨ Features
+
+* **analytics:** use one time frame for the whole page ([030ed30](https://github.com/QuarocX/EnergyTune/commit/030ed30b6a7c5772145e353b24c22a5e08137542))
+
 ## [1.3.0](https://github.com/QuarocX/EnergyTune/compare/v1.2.0...v1.3.0) (2026-12-24)
 
 ### ✨ Features
