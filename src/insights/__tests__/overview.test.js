@@ -1,6 +1,6 @@
 import { findPatterns } from '../insights';
 import { getOverview } from '../overview';
-import { getRecentChange } from '../trends';
+import { getRangeChange } from '../trends';
 import { createDemoEntries } from '../../../scripts/demoData';
 
 const endDate = new Date(2026, 5, 30);
@@ -65,7 +65,7 @@ describe('getOverview', () => {
   });
 });
 
-describe('getRecentChange', () => {
+describe('getRangeChange', () => {
   const makeDays = (count, energyOf) =>
     Array.from({ length: count }, (_, i) => {
       const date = `2026-0${i < 30 ? 5 : 6}-${String((i % 30) + 1).padStart(2, '0')}`;
@@ -73,11 +73,11 @@ describe('getRecentChange', () => {
     });
 
   it('compares the last 30 days with the 30 before', () => {
-    expect(getRecentChange(makeDays(60, (i) => (i < 30 ? 5 : 7)), '2026-06-30')).toEqual({ energy: 'up', stress: 'same' });
-    expect(getRecentChange(makeDays(60, (i) => (i < 30 ? 7 : 5)), '2026-06-30').energy).toBe('down');
+    expect(getRangeChange(makeDays(60, (i) => (i < 30 ? 5 : 7)), 30, '2026-06-30')).toEqual({ energy: 'up', stress: 'same' });
+    expect(getRangeChange(makeDays(60, (i) => (i < 30 ? 7 : 5)), 30, '2026-06-30').energy).toBe('down');
   });
 
   it('says nothing without earlier days', () => {
-    expect(getRecentChange(makeDays(60, () => 5).slice(30), '2026-06-30')).toBeNull();
+    expect(getRangeChange(makeDays(60, () => 5).slice(30), 30, '2026-06-30')).toBeNull();
   });
 });

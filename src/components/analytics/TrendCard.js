@@ -1,17 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
-import { Ionicons } from '@expo/vector-icons';
 import { analytics } from '../../config/texts';
-import { getTrend, getWeekAround, resolveRange } from '../../insights/trends';
+import { getDayPoint, getTrend } from '../../insights/trends';
 import { getTodayString, hapticFeedback, parseLocalDate } from '../../utils/helpers';
-import { DatePicker } from '../ui/DatePicker';
 import { Section } from './Section';
 import { SegmentedControl } from './SegmentedControl';
 import { SERIES, TrendChart } from './TrendChart';
 
 const texts = analytics.trend;
-const RANGES = [7, 30, 90, 365, 'all'].map((key) => ({ key, label: texts.ranges[key] }));
 const PERIOD_OPTIONS = ['all', 'morning', 'afternoon', 'evening'].map((key) => ({ key, label: texts.periods[key] }));
 
 const formatValue = (value) => (value === null ? texts.noValue : value.toFixed(1));
@@ -24,25 +21,21 @@ const formatPoint = ({ date }, bucket) => {
   return formatDay(date, { weekday: 'long', day: 'numeric', month: 'short' });
 };
 
-export const TrendCard = ({ days, theme }) => {
+export const TrendCard = ({ days, range, theme }) => {
   const today = getTodayString();
-  const [range, setRange] = useState(7);
   const [period, setPeriod] = useState('all');
   const [hidden, setHidden] = useState([]);
-  const [selectedDate, setSelectedDate] = useState(null);
+  const [selection, setSelection] = useState(null); // { date, isDay, range }
 
   const trend = useMemo(() => getTrend(days, range, today, period), [days, range, today, period]);
-  const isCustom = typeof range === 'object';
-  const foundIndex = trend.points.findIndex((point) => point.date === selectedDate);
-  const selectedIndex = foundIndex >= 0 ? foundIndex : null;
-  const selected = trend.points[selectedIndex] ?? null;
+  // A selection belongs to the time frame it was made in
+  const active = selection?.range === range ? selection : null;
+  const selectedIndex = active ? trend.points.findLastIndex((point) => point.date <= active.date) : null;
+  // Best and hardest day can be picked while the chart shows weeks or months
+  const isSingleDay = trend.bucket === 'day' || active?.isDay;
+  const selected = !active ? null : active.isDay ? getDayPoint(days, active.date, period) : trend.points[selectedIndex];
   const hasData = trend.averages.energy !== null || trend.averages.stress !== null;
   const dateRange = [trend.start, trend.end].map((date) => formatDay(date, { day: 'numeric', month: 'short', year: 'numeric' })).join(' – ');
-
-  const changeRange = (next) => {
-    setRange(next);
-    setSelectedDate(null);
-  };
 
   const toggleSeries = (key) => {
     hapticFeedback();
@@ -57,37 +50,7 @@ export const TrendCard = ({ days, theme }) => {
   };
 
   return (
-    <Section title={texts.title} subtitle={selected ? formatPoint(selected, trend.bucket) : dateRange} theme={theme}>
-      <View style={styles.rangeRow}>
-        <SegmentedControl options={RANGES} selected={range} onSelect={changeRange} theme={theme} style={styles.ranges} />
-        <TouchableOpacity
-          style={[styles.calendarButton, { backgroundColor: isCustom ? theme.colors.accent : theme.colors.tertiaryFill }]}
-          onPress={() => {
-            hapticFeedback();
-            changeRange(isCustom ? 7 : resolveRange(range, days, today));
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={texts.customRange}
-          accessibilityState={{ selected: isCustom }}
-        >
-          <Ionicons name="calendar-outline" size={18} color={isCustom ? '#FFFFFF' : theme.colors.text} />
-        </TouchableOpacity>
-      </View>
-
-      {isCustom && (
-        <View style={styles.customRow}>
-          {[
-            ['start', texts.from, (date) => ({ start: date, end: date > range.end ? date : range.end })],
-            ['end', texts.to, (date) => ({ start: date < range.start ? date : range.start, end: date })],
-          ].map(([key, label, update]) => (
-            <View key={key} style={styles.customField}>
-              <Text style={[theme.typography.footnote, { color: theme.colors.systemGray }]}>{label}</Text>
-              <DatePicker selectedDate={range[key]} onDateChange={(date) => changeRange(update(date))} theme={theme} />
-            </View>
-          ))}
-        </View>
-      )}
-
+    <Section title={texts.title} subtitle={selected ? formatPoint(selected, isSingleDay ? 'day' : trend.bucket) : analytics.timeFrame.averages} theme={theme}>
       <View style={styles.tiles}>
         {SERIES.map(({ key, color, dash }) => {
           const isHidden = hidden.includes(key);
@@ -121,8 +84,8 @@ export const TrendCard = ({ days, theme }) => {
           selectedIndex={selectedIndex}
           onSelect={(index) => {
             const { date } = trend.points[index];
-            if (date !== selectedDate) hapticFeedback();
-            setSelectedDate(date);
+            if (active?.isDay || date !== active?.date) hapticFeedback();
+            setSelection({ date, isDay: false, range });
           }}
           theme={theme}
           accessibilityLabel={`${texts.title}, ${dateRange}. ${texts.dayScore(formatValue(trend.averages.energy), formatValue(trend.averages.stress))}`}
@@ -137,7 +100,7 @@ export const TrendCard = ({ days, theme }) => {
           {!selected && trend.bucket === 'day' ? ` · ${texts.hint}` : ''}
         </Text>
         {selected && (
-          <TouchableOpacity onPress={() => setSelectedDate(null)} hitSlop={12} accessibilityRole="button">
+          <TouchableOpacity onPress={() => setSelection(null)} hitSlop={12} accessibilityRole="button">
             <Text style={[theme.typography.caption1, { color: theme.colors.accent }]}>{texts.showAverage}</Text>
           </TouchableOpacity>
         )}
@@ -168,9 +131,7 @@ export const TrendCard = ({ days, theme }) => {
               style={[styles.highlight, { backgroundColor: theme.colors.quaternaryFill }]}
               onPress={() => {
                 hapticFeedback();
-                // Longer ranges show weekly or monthly points, so show the week around that day
-                if (trend.bucket !== 'day') setRange(getWeekAround(day.date, today));
-                setSelectedDate(day.date);
+                setSelection({ date: day.date, isDay: true, range });
               }}
               accessibilityRole="button"
             >
@@ -192,12 +153,7 @@ export const TrendCard = ({ days, theme }) => {
 };
 
 const styles = StyleSheet.create({
-  rangeRow: { flexDirection: 'row', gap: 8 },
-  ranges: { flex: 1 },
-  calendarButton: { width: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  customRow: { flexDirection: 'row', gap: 12, marginTop: 12 },
-  customField: { flex: 1, gap: 4 },
-  tiles: { flexDirection: 'row', gap: 12, marginTop: 16, marginBottom: 8 },
+  tiles: { flexDirection: 'row', gap: 12, marginBottom: 8 },
   tile: { flex: 1 },
   hiddenTile: { opacity: 0.35 },
   tileLabel: { flexDirection: 'row', alignItems: 'center', gap: 8 },

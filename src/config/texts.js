@@ -203,12 +203,20 @@ export const texts = {
     energy: 'Energy',
     stress: 'Stress',
 
-    trend: {
-      title: 'Energy and stress',
+    // Applies to every section on the page
+    timeFrame: {
       ranges: { 7: '7D', 30: '1M', 90: '3M', 365: '1Y', all: 'All' },
       customRange: 'Choose dates',
       from: 'From',
       to: 'To',
+      averages: 'Averages for this period',
+      needsNotes: (needed, count) => `Needs ${needed} days with notes. This period has ${count}.`,
+      needsEntries: (needed, count) => `Needs ${needed} days with entries. This period has ${count}.`,
+      showWider: (label) => `Show ${label}`,
+    },
+
+    trend: {
+      title: 'Energy and stress',
       bucket: { day: 'Daily averages', week: 'Weekly averages', month: 'Monthly averages' },
       weekOf: (date) => `Week of ${date}`,
       periods: { all: 'All day', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
@@ -227,7 +235,6 @@ export const texts = {
 
     rhythm: {
       title: 'Your rhythm',
-      subtitle: 'Averages of your last 90 days',
       timeOfDay: 'Through the day',
       week: 'Through the week',
       weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
@@ -242,22 +249,22 @@ export const texts = {
 
     summary: {
       title: 'What to try',
-      // [energy][stress], last 30 days compared with the 30 before
+      // [energy][stress], this period compared with the same length of time before
       change: {
         up: {
-          up: 'Last 30 days: more energy than before, but also more stress.',
-          same: 'Last 30 days: more energy than before.',
-          down: 'Last 30 days: more energy and less stress than before.',
+          up: 'More energy than in the period before, but also more stress.',
+          same: 'More energy than in the period before.',
+          down: 'More energy and less stress than in the period before.',
         },
         same: {
-          up: 'Last 30 days: more stress than before.',
-          same: 'Last 30 days: energy and stress about the same as before.',
-          down: 'Last 30 days: less stress than before.',
+          up: 'More stress than in the period before.',
+          same: 'Energy and stress about the same as in the period before.',
+          down: 'Less stress than in the period before.',
         },
         down: {
-          up: 'Last 30 days: less energy and more stress than before.',
-          same: 'Last 30 days: less energy than before.',
-          down: 'Last 30 days: less stress than before, but also less energy.',
+          up: 'Less energy and more stress than in the period before.',
+          same: 'Less energy than in the period before.',
+          down: 'Less stress than in the period before, but also less energy.',
         },
       },
       effect: (outcome, effect) => `${effect > 0 ? 'more' : 'less'} ${outcome}`,

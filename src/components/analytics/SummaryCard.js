@@ -1,9 +1,10 @@
 import React, { useMemo } from 'react';
 import { Text } from 'react-native';
 import { analytics } from '../../config/texts';
-import { getRecentChange } from '../../insights/trends';
+import { getRangeChange } from '../../insights/trends';
 import { getTodayString } from '../../utils/helpers';
 import { Section } from './Section';
+import { ShortPeriodHint } from './ShortPeriodHint';
 import { TopicRow } from './TopicRow';
 
 const texts = analytics.summary;
@@ -20,11 +21,22 @@ const getReason = ({ label, effects, evidence }) => {
 };
 
 /** The short answer: how things are going and what to try next. */
-export const SummaryCard = ({ days, patterns, suggestions, onSelect, theme }) => {
-  const change = useMemo(() => getRecentChange(days, getTodayString()), [days]);
+export const SummaryCard = ({ days, range, noteDays, suggestions, onSelect, onSelectRange, theme }) => {
+  const change = useMemo(() => getRangeChange(days, range, getTodayString()), [days, range]);
   const changeText = change && texts.change[change.energy][change.stress];
-  // While there are too few notes, the patterns section explains what is missing
-  if (patterns.daysNeeded > 0) return null;
+  if (!noteDays.isEnough) {
+    // While there are too few notes overall, the patterns section explains what is missing
+    if (noteDays.widerRange === null) return null;
+    return (
+      <ShortPeriodHint
+        title={texts.title}
+        text={analytics.timeFrame.needsNotes(noteDays.needed, noteDays.count)}
+        widerRange={noteDays.widerRange}
+        onSelectRange={onSelectRange}
+        theme={theme}
+      />
+    );
+  }
 
   return (
     <Section

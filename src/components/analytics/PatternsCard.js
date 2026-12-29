@@ -6,6 +6,7 @@ import { MIN_DAYS_FOR_EFFECTS } from '../../insights/insights';
 import { hapticFeedback, parseLocalDate } from '../../utils/helpers';
 import { Section } from './Section';
 import { SegmentedControl } from './SegmentedControl';
+import { ShortPeriodHint } from './ShortPeriodHint';
 import { TopicRow } from './TopicRow';
 
 const texts = analytics.patterns;
@@ -88,23 +89,35 @@ const Unclear = ({ topics, onSelect, theme }) => {
   );
 };
 
-export const PatternsCard = ({ patterns, overview, onSelect, theme }) => {
+export const PatternsCard = ({ patterns, overview, noteDays, totalNoteDays, onSelect, onSelectRange, theme }) => {
   const [tab, setTab] = useState('good');
   const [expanded, setExpanded] = useState(false);
-  const { daysWithNotes, daysNeeded, firstDate, unclear } = patterns;
+  const { daysWithNotes, firstDate, unclear } = patterns;
 
-  if (daysNeeded > 0) {
+  if (noteDays.widerRange !== null) {
+    return (
+      <ShortPeriodHint
+        title={texts.title}
+        text={analytics.timeFrame.needsNotes(noteDays.needed, noteDays.count)}
+        widerRange={noteDays.widerRange}
+        onSelectRange={onSelectRange}
+        theme={theme}
+      />
+    );
+  }
+
+  if (!noteDays.isEnough) {
     return (
       <Section title={texts.title} theme={theme}>
         <View style={[styles.progressTrack, { backgroundColor: theme.colors.tertiaryFill }]}>
           <View
             style={[
               styles.progress,
-              { backgroundColor: theme.colors.accent, width: `${(daysWithNotes / MIN_DAYS_FOR_EFFECTS) * 100}%` },
+              { backgroundColor: theme.colors.accent, width: `${(totalNoteDays / MIN_DAYS_FOR_EFFECTS) * 100}%` },
             ]}
           />
         </View>
-        <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{texts.learningTitle(daysNeeded)}</Text>
+        <Text style={[theme.typography.headline, { color: theme.colors.text }]}>{texts.learningTitle(MIN_DAYS_FOR_EFFECTS - totalNoteDays)}</Text>
         <Text style={[theme.typography.subhead, styles.learningBody, { color: theme.colors.systemGray }]}>{texts.learningBody}</Text>
       </Section>
     );

@@ -1,7 +1,8 @@
 import { formatDate, parseLocalDate } from '../utils/helpers';
-import { PERIODS } from './insights';
+import { hasNotes, MIN_DAYS_FOR_EFFECTS, PERIODS } from './insights';
 
 const MIN_DAYS_TO_COMPARE = 3;
+const MIN_RHYTHM_DAYS = 7;
 
 const average = (values) => {
   const present = values.filter((value) => value > 0);
@@ -14,12 +15,6 @@ const addDays = (date, days) => {
   return formatDate(result);
 };
 
-/** The week around a date, not going past today. */
-export const getWeekAround = (date, today) => {
-  const end = addDays(date, 3) > today ? today : addDays(date, 3);
-  return { start: addDays(end, -6), end };
-};
-
 const countDays = (start, end) => Math.round((parseLocalDate(end) - parseLocalDate(start)) / 86400000) + 1;
 
 /** First and last date of a range such as 7, 'all' or { start, end }. */
@@ -29,8 +24,33 @@ export const resolveRange = (range, days, today) => {
   return { start: addDays(today, 1 - range), end: today };
 };
 
+export const daysInRange = (days, range, today) => {
+  const { start, end } = resolveRange(range, days, today);
+  return days.filter((day) => day.date >= start && day.date <= end);
+};
+
+/** The shortest range from three months up with enough days, or null when even all entries are too few. */
+const findWiderRange = (days, needed, today) =>
+  [90, 365, 'all'].find((range) => daysInRange(days, range, today).length >= needed) ?? null;
+
+/** What to say instead of a finding when a range has too few days: how many there are, and which range has enough. */
+const checkDays = (days, range, needed, today) => {
+  const count = daysInRange(days, range, today).length;
+  return { count, needed, isEnough: count >= needed, widerRange: count >= needed ? null : findWiderRange(days, needed, today) };
+};
+
+export const checkRhythmDays = (days, range, today) => checkDays(days, range, MIN_RHYTHM_DAYS, today);
+
+export const checkNoteDays = (days, range, today) => checkDays(days.filter(hasNotes), range, MIN_DAYS_FOR_EFFECTS, today);
+
 /** Rating for the whole day, or for one part of it. */
 const valueOf = (day, outcome, period) => (period === 'all' ? day[outcome] : average([day[`${outcome}Levels`][period]]));
+
+/** One logged day as a chart point, for when the chart itself shows weeks or months. */
+export const getDayPoint = (days, date, period = 'all') => {
+  const day = days.find((other) => other.date === date);
+  return day ? { date, energy: valueOf(day, 'energy', period), stress: valueOf(day, 'stress', period), day } : null;
+};
 
 const bucketStart = (date, bucket) => {
   if (bucket === 'day') return date;
@@ -95,33 +115,30 @@ export const getTrend = (days, range, today, period = 'all') => {
   };
 };
 
-const RECENT_DAYS = 30;
 const MIN_CHANGE = 0.3;
 
-/** How the last 30 days compare with the 30 before: 'up', 'down' or 'same'. Null without enough days. */
-export const getRecentChange = (days, today) => {
-  const { change } = getTrend(days, RECENT_DAYS, today);
+/** How a range compares with the same length of time before: 'up', 'down' or 'same'. Null without enough days. */
+export const getRangeChange = (days, range, today) => {
+  const { change } = getTrend(days, range, today);
   if (change.energy === null || change.stress === null) return null;
   const direction = (value) => (Math.abs(value) < MIN_CHANGE ? 'same' : value > 0 ? 'up' : 'down');
   return { energy: direction(change.energy), stress: direction(change.stress) };
 };
 
-const RHYTHM_DAYS = 90;
-const MIN_RHYTHM_DAYS = 7;
 const MIN_WEEKDAY_COUNT = 3;
 
 /** Typical ratings by time of day and weekday, with only those statements the data supports. */
-export const getRhythm = (days, today) => {
-  const recent = days.filter((day) => day.date > addDays(today, -RHYTHM_DAYS));
-  if (recent.length < MIN_RHYTHM_DAYS) return null;
+export const getRhythm = (days, range, today) => {
+  const current = daysInRange(days, range, today);
+  if (current.length < MIN_RHYTHM_DAYS) return null;
 
   const periods = PERIODS.map((period) => ({
     period,
-    energy: average(recent.map((day) => day.energyLevels[period])),
-    stress: average(recent.map((day) => day.stressLevels[period])),
+    energy: average(current.map((day) => day.energyLevels[period])),
+    stress: average(current.map((day) => day.stressLevels[period])),
   }));
   const weekdays = [1, 2, 3, 4, 5, 6, 0].map((weekday) => {
-    const matching = recent.filter((day) => day.weekday === weekday);
+    const matching = current.filter((day) => day.weekday === weekday);
     return {
       weekday,
       energy: average(matching.map((day) => day.energy)),
@@ -133,7 +150,7 @@ export const getRhythm = (days, today) => {
   const peak =
     byEnergy.length === PERIODS.length && byEnergy[0].energy - byEnergy[1].energy >= 0.3 ? byEnergy[0].period : null;
 
-  return { periods, weekdays, peak, hardestWeekday: findHardestWeekday(recent), calmVsStressful: compareCalmAndStressful(recent) };
+  return { periods, weekdays, peak, hardestWeekday: findHardestWeekday(current), calmVsStressful: compareCalmAndStressful(current) };
 };
 
 /** The weekday with the lowest average, if it differs from the others by more than normal ups and downs. */
